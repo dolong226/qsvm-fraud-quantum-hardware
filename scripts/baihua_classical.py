@@ -1,3 +1,8 @@
+"""Baihua 30-qubit pilot (60 train rows) vs classical models on the same rows, leave-one-out AUC with
+bootstrap 95% intervals; the quantum numbers come from scripts/sqc_analyze.py.
+
+  venv-quafu/Scripts/python scripts/baihua_classical.py
+"""
 import numpy as np, pandas as pd
 from sklearn.metrics import roc_auc_score
 from sklearn.linear_model import LogisticRegression
@@ -6,7 +11,8 @@ from sklearn.svm import SVC
 from sklearn.preprocessing import StandardScaler, RobustScaler
 from sklearn.pipeline import make_pipeline
 from sklearn.model_selection import LeaveOneOut, cross_val_predict
-R = "D:/Repositories/HVTC/"
+from encoding import ROOT
+R = str(ROOT) + "/"
 s = pd.read_csv(R + "runs/sqc/baihua30-pilot/samples.csv")
 F = ["Time", *[f"V{i}" for i in range(1, 29)], "Amount"]
 raw = pd.read_csv(R + "data/mlg-ulb/creditcard_with_id.csv").set_index("record_id")
