@@ -331,13 +331,52 @@ Hôm nay \warn{chưa có lợi thế kinh tế}. Giá trị của dự án là \
 \end{block}
 \end{frame}
 
+% ---------------------------------------------------------------- tái lập
+\begin{frame}{Tái lập và kiểm chứng: mọi con số đều kiểm tra được}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{1. Số đo chip thô}
+\begin{itemize}
+\item Mỗi mạch: bảng đếm chuỗi bit + \hl{mã job} của nhà cung cấp (Quantum Inspire, Quafu)
+\item Tuna-17: \hl{5.520 mạch}; Baihua: 185 mạch; 1.045 mạch lúc chip hỏng được giữ riêng, không dùng
+\item Ai cũng tính lại được chip so với \hl{định lý dạng đóng}
+\end{itemize}
+\vspace{0.3em}
+\textbf{2. Mã nguồn}
+\begin{itemize}
+\item Mỗi bảng, mỗi hình có \hl{một script} sinh ra nó; có kiểm thử tự động
+\end{itemize}
+\column{0.48\textwidth}
+\textbf{3. Kế hoạch ghi trước, dấu thời gian git}
+\begin{center}\footnotesize
+\begin{tabular}{lll}
+\toprule
+Kế hoạch & Commit & Thời điểm \\
+\midrule
+Đánh giá trên chip & \texttt{d21e773} & 18/10 17:58 \\
+Kinh tế (3 phương án) & \texttt{21d3546} & 19/10 01:02 \\
+Entanglement $R_{ZZ}$ & \texttt{bbd5446} & 19/10 02:00 \\
+Tối ưu kernel & \texttt{5ccfc5f} & 19/10 02:23 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item Kết quả âm tính \hl{vẫn công bố} (RZZ, ghép mô hình, lọc hai tầng)
+\end{itemize}
+\end{columns}
+\vspace{0.6em}
+\begin{block}{Đề nghị với ban giám khảo}
+Repo GitHub của đội (mã, dữ liệu chip thô, nhật ký quyết định) \hl{mở quyền đọc cho ban giám khảo} khi được yêu cầu.
+\end{block}
+\end{frame}
+
 % ---------------------------------------------------------------- kết
 \begin{frame}{Kết luận}
 \begin{itemize}
 \item \hl{Chạy thật} trên 2 chip lượng tử: 15 qubit (Tuna-17), \hl{30 qubit} (Baihua), đủ 30 đặc trưng.
 \item \hl{Khớp lý thuyết}: định lý dạng đóng; chip bằng lý tưởng về khả năng tách lớp.
 \item \hl{Mạch tốt nhất} trong các feature map có entanglement chạy được trên chip; gần bằng cổ điển tốt nhất (khác biệt không có ý nghĩa thống kê).
-\item So với công trình gần nhất 2026: \hl{gấp 7 lần số features}, \hl{chưa thấy mất chất lượng khi lên chip} (phép thử học và chấm hoàn toàn trên chip đang chạy).
+\item So với công trình gần nhất 2026: nạp \hl{30 features} so với 4 (thông tin nằm chủ yếu ở 15 features mạnh),\hl{chưa thấy mất chất lượng khi lên chip} (phép thử học và chấm hoàn toàn trên chip đang chạy).
 \item Chi phí chip giảm \hl{6,2 lần} nhờ 64 shot.
 \item \textbf{Trung thực}: không tuyên bố ưu thế lượng tử; vướng víu (cố định hay phụ thuộc dữ liệu) không tăng độ chính xác; chưa có lợi thế kinh tế.
 \end{itemize}

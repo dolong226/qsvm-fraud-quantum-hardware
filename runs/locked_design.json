@@ -128,7 +128,7 @@
   "test": "not used"
  },
  "economic_plan": {
-  "written": "2026-10-19T01:10:00",
+  "written": "2026-10-19T01:02:00",
   "written_before": "any of the analyses below was run; valid.csv has been used for earlier design comparisons, so valid numbers here are confirmation only and the test set stays untouched",
   "common": {
    "rows": "economic_eval.py rows: per seed all 360 train fraud + 2,160 legitimate sampled with the seed; seeds 0-2; full valid.csv (56,957 rows, 57 fraud)",
@@ -160,7 +160,7 @@
    "reported_either_way": "yes; a failed test is reported as a result"
   },
   "phase1_result": {
-   "written": "2026-10-19T02:05:00",
+   "written": "2026-10-19T01:32:00",
    "file": "runs/shot_budget_s0-2.csv, runs/shot_budget_s0-2.txt",
    "decision_by_rule": "XY at 64 shots (0.65 USD per transaction on Rigetti): pooled CV AP 0.777 >= bar 0.771 (noiseless XYZ 0.803 - 1 SE)",
    "confirmation_on_valid": "failed: XY configs reach valid AP 0.65-0.69 vs 0.75 for XYZ; caught_amount@50 5,584 at 64 shots vs 7,756 for XYZ. The 1-SE bar (SE 0.032 from 9 fold APs) was too loose to separate XY from XYZ on the folds",
@@ -168,7 +168,7 @@
    "amendment_post_hoc": "phases 2 and 3 are run twice: with the pre-registered decision (XY, 64 shots) and, labelled post hoc, with the cheapest XYZ config (XYZ, 64 shots), chosen after seeing valid"
   },
   "phase2_3_result": {
-   "written": "2026-10-19T02:40:00",
+   "written": "2026-10-19T01:34:00",
    "files": "runs/econ_combine_XY_S64*, runs/econ_combine_XYZ_S64* (post hoc)",
    "phase3": "failed in both configs. Pre-registered XY@64: partner SVM-RBF, CV AP vs classical pair RF+SVM-RBF -0.012 (SE 0.007, 2/9 blocks). Post hoc XYZ@64: partner RF, -0.017 (SE 0.015, 5/9 blocks); on valid QSVM+RF 0.758 vs RF+SVM-RBF 0.755, caught_amount@50 7,431 vs 7,540",
    "phase2": "failed. XY@64 re-scoring lowers caught_amount@50 for every stage-1 model. XYZ@64: logistic top-200 re-scored with QSVM gains 281 units at N=50 for 196 USD of hardware, but re-scoring the same shortlist with classical SVM-RBF gains 282 at no hardware cost; with RF or SVM-RBF as stage 1 QSVM adds nothing",
@@ -176,7 +176,7 @@
   }
  },
  "entanglement_plan": {
-  "written": "2026-10-19T02:30:00",
+  "written": "2026-10-19T02:00:00",
   "written_before": "any run of the variant below",
   "question": "does a data-dependent interaction (as in the ZZ feature map) make entanglement useful, where the fixed CZ chain did not (CZ 0.748 vs no CZ 0.752, v3)",
   "variant": "same encoding and local layer RY(a_k) RZ(b_k) as the locked design; the CZ chain is replaced by RZZ(phi_k) = exp(-i phi_k/2 Z_k Z_k+1) on the 14 chain edges, phi_k = lam * (pi - a_k)(pi - a_k+1) as in the ZZ feature map, with the RY angles a in (0, pi); same 87 observables, same kernel, bagging x25, one-standard-error rule",
@@ -186,16 +186,16 @@
   "comparisons": "paired by seed with the no-entanglement design (noCZ) and with the locked CZ design, on full valid.csv",
   "success": "entanglement is said to help only if the RZZ variant has higher valid AP than noCZ on at least 9 of 10 seeds (one-sided sign test p = 0.011) and a positive mean paired difference; otherwise reported as not helping",
   "chip_cost": "each RZZ is CX-RZ-CX (2 CZ + single-qubit gates on Tuna-17), 28 CZ per circuit instead of 14",
-  "corrected": "2026-10-19T02:40, before any run: the code-check line first said RZZ(pi) equals CZ, which is wrong; CZ corresponds to RZZ(-pi/2) plus local RZ(pi/2)",
+  "corrected": "2026-10-19T02:00, before any run: the code-check line first said RZZ(pi) equals CZ, which is wrong; CZ corresponds to RZZ(-pi/2) plus local RZ(pi/2)",
   "result": {
-   "written": "2026-10-19T04:05:00",
+   "written": "2026-10-19T02:35:00",
    "files": "runs/rzz_variant_s0-9.csv, runs/rzz_variant_s0-9.txt",
    "outcome": "criterion NOT MET. RZZ variant valid AP 0.7415 +- 0.0102 (lam 0.25 on 9/10 seeds), locked CZ 0.7479, no entanglement 0.7522; RZZ beats no entanglement on 1/10 seeds, mean paired difference -0.0107",
    "reading": "neither a fixed (CZ) nor a data-dependent (RZZ, as in the ZZ feature map) interaction layer improves this QSVM on this data; the smallest interaction scale was picked on 9/10 seeds"
   }
  },
  "kernel_optimization_plan": {
-  "written": "2026-10-19T03:40:00",
+  "written": "2026-10-19T02:23:00",
   "written_before": "any run of the optimized kernel",
   "question": "does optimizing the quantum feature map's parameters (trainable quantum kernel, as in the Fujitsu third-prize entry 'Optimized quantum kernels for credit card fraud detection' and Hubregtsen et al., PRA 106, 042431, 2022) improve the locked QSVM",
   "parameters": "one scale alpha_j > 0 per feature inside the rotation angles: a = pi/2 + arctan(alpha_j u_j / s), b = 2 arctan(alpha_j u_j / s); alpha = 1 is the locked design. 30 parameters, same circuit, same gates, same chip cost",
@@ -203,6 +203,7 @@
   "protocol": "seeds 0-9, same rows as v3. On each time-forward fold, alpha is optimized on the fold's training blocks only, then (g, C) by the 1-SE rule and AP on the test block, exactly as the locked design. For valid, alpha is optimized on all training rows of the seed, then 25 bootstrap QSVMs",
   "success": "the optimized kernel is said to improve the QSVM only if (1) pooled CV AP (10 seeds x 3 folds) exceeds the locked design by more than one standard error of the paired fold differences and (2) valid AP is higher than the locked design on at least 8 of 10 seeds (one-sided sign test p = 0.055); otherwise reported as not improving",
   "reported_either_way": "yes, including the learned alpha (which features the kernel up- or down-weights)",
-  "clarified": "2026-10-19T03:55, before any result: the first time-forward fold has about 1,008 training rows, fewer than 1,200; the alignment then uses all of that fold's rows"
- }
+  "clarified": "2026-10-19T02:35, before any result: the first time-forward fold has about 1,008 training rows, fewer than 1,200; the alignment then uses all of that fold's rows"
+ },
+ "timestamps_note": "On 2026-10-19 at 03:25 the 'written' times of economic_plan, entanglement_plan and kernel_optimization_plan (and their results) were corrected to the git commit times of the commits that added them; the first versions carried estimated times, some of them later than the commits. The git history is the reference."
 }

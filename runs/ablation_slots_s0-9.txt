@@ -1,0 +1,2 @@
+no RY features  AP 0.0500 +- 0.0219 | locked 0.7479 | diff -0.6979, ablation higher on 0/10 seeds
+no RZ features  AP 0.7492 +- 0.0013 | locked 0.7479 | diff +0.0013, ablation higher on 8/10 seeds

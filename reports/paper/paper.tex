@@ -179,7 +179,7 @@ Số giao dịch & không công bố & 150 & \textbf{2.520 học, 56.957 chấm}
 Phần cứng & máy mô phỏng 39 qubit & chip thật (không nêu tên) & \textbf{Tuna-17, hàng nghìn mạch; Baihua 30 qubit} \\
 Chip so với mô phỏng & -- & \textbf{tụt 0,73 $\to$ 0,62} & \textbf{chưa thấy tụt} trong các phép thử đã có (98 dòng valid, khóa v1; Baihua 60 mẫu; mục~\ref{sec:e2e}) \\
 Tối ưu kernel & có (theo tên đề tài) & so 3 feature map & bandwidth; tối ưu tham số góc (mục~\ref{sec:kta}) \\
-Đánh giá bởi doanh nghiệp & có (một công ty bảo hiểm) & không & đang liên hệ (phiếu đánh giá đã soạn) \\
+Đánh giá bởi doanh nghiệp & có (một công ty bảo hiểm, không công bố chi tiết) & không & không; thay vào đó mọi số liệu kiểm chứng được (mục Tái lập) \\
 Phân tích kinh tế & không công bố & không & tiền chặn được, chi phí theo giao dịch, hòa vốn \\
 \bottomrule
 \end{tabularx}
@@ -495,7 +495,7 @@ Thời điểm & Thay đổi và lý do \\
 18/10 13:16 & \textbf{v3}: quy tắc một sai số chuẩn cho mọi mô hình. Kiểm tra rút lại dòng train cho thấy QSVM sụp 3/10 seed, mọi lần sụp
 đều do chọn $C=10$ (hơn $C\le1$ chỉ 0,005--0,02 trên fold, trong nhiễu; trên valid $C=10$ cho 0,17--0,35, $C\le1$ cho 0,70--0,77). \\
 18/10 17:55 & Ghi trước kế hoạch đánh giá trên chip (\f{chip_evaluation_plan}). \\
-19/10 01:10 & Ghi trước kế hoạch kinh tế ba phương án (\f{economic_plan}). \\
+19/10 01:02 & Ghi trước kế hoạch kinh tế ba phương án (\f{economic_plan}). \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -976,15 +976,17 @@ bảng~\cite{bowles2024,huang2021}.
 test quyết định.
 \item \textbf{Test nhỏ.} 75 gian lận; khoảng tin cậy AP cỡ $\pm0{,}1$; khác biệt 0,017--0,024 với random forest hay SVM tuyến tính sẽ không
 phân biệt được.
-\item \textbf{Rò rỉ nhãn trong CV của QSVM.} Trọng số feature $w_j$ và thứ tự gán vào ô $R_Y$ được tính từ AUC đơn biến trên toàn bộ \f{train.csv},
-kể cả các dòng nằm trong khối kiểm tra của time-forward folds, và không tính lại theo từng fold. Valid và test không bị ảnh hưởng (mã hóa chỉ fit trên
-train), nhưng AP trên CV của QSVM lạc quan hơn của mô hình cổ điển (vốn không dùng nhãn khi chuẩn hóa), và việc chọn $(g,C)$, chọn cấu hình ở
-phương án 1 dựa trên CV đó. Chưa đo mức ảnh hưởng; cách sửa là fit lại mã hóa trên khối học của từng fold.
+\item \textbf{Rò rỉ nhãn trong CV của QSVM (đã đo, nhỏ).} Trọng số feature $w_j$ và thứ tự gán vào ô $R_Y$ được tính từ AUC đơn biến trên toàn bộ
+\f{train.csv}, kể cả các dòng nằm trong khối kiểm tra của time-forward folds. Valid và test không bị ảnh hưởng (mã hóa chỉ fit trên train). Fit lại phần
+dùng nhãn trên khối học của từng fold (\f{scripts/cv_leakage.py}, 10 seed): AP trên CV lạc quan $+0{,}004$ (0,809 so với 0,805); $(g,C)$ được chọn giống
+hệt ở 9/10 seed; AP valid với lựa chọn ``sạch'' là 0,7486 so với 0,7479. Ảnh hưởng không đáng kể.
 \item \textbf{Feature mạnh nhất nằm trên qubit kém nhất.} Chuỗi 15 qubit trên Tuna-17 là đường đi đầu tiên tìm được, không chọn theo độ trung thực.
 Hai feature mạnh nhất (V14, V12) nằm ở qubit logic 0 và 1, tức qubit vật lý 0 và 1, đúng hai qubit đọc $\expv{X}$ kém nhất (mục~\ref{sec:chip}).
 Gán feature mạnh vào qubit tốt là một cải tiến rẻ chưa làm.
-\item \textbf{Chưa có ablation bỏ ô $R_Z$.} Đo riêng $Z$ (chỉ phụ thuộc 15 góc $R_Y$) đã đạt AP 0,75, nên 15 features ở ô $R_Z$ có thể đóng góp ít;
-``nạp đủ 30 features'' đúng về mạch, nhưng chưa chứng minh cả 30 đều cần thiết.
+\item \textbf{Chỉ 15 features thật sự mang thông tin.} Ablation (10 seed, \f{scripts/ablation_slots.py}): đặt mọi góc $R_Z$ bằng 0 (bỏ 15 features
+yếu) cho AP $0{,}749\pm0{,}001$, ngang mạch đã khóa (cao hơn ở 8/10 seed); đặt mọi góc $R_Y$ bằng $\pi/2$ (bỏ 15 features mạnh) làm AP sụp còn
+0,05. Mạch nạp đủ 30 features, nhưng thông tin phân loại nằm gần như hoàn toàn ở 15 features mạnh nhất, khớp với việc dữ liệu gần như tách được
+tuyến tính bằng vài feature (V12, V14).
 \item \textbf{Mô hình đơn giản đã gần tối ưu.} SVM tuyến tính đạt AP cao nhất; dữ liệu ULB (features PCA) gần như tách được tuyến tính, nên
 không gian đặc trưng lượng tử có ít chỗ để tạo khác biệt.
 \item \textbf{Một bộ dữ liệu, dữ liệu cũ} (châu Âu, 2013, features đã PCA); kết quả không suy trực tiếp ra Việt Nam 2026.
@@ -999,8 +1001,6 @@ không gian đặc trưng lượng tử có ít chỗ để tạo khác biệt.
 \item Hoàn tất học và chấm trên chip; chấm test một lần.
 \item Đo trên chip với 64--256 shot để kiểm tra kết quả ngân sách shot ngoài mô phỏng.
 \item Thử trên dữ liệu có cấu trúc phi tuyến mạnh hơn (đã thử tương tác $R_{ZZ}$ phụ thuộc dữ liệu trên ULB: không giúp), sau khi thống nhất với cả đội.
-\item Thu thập đánh giá của chuyên gia nghiệp vụ Việt Nam bằng phiếu đã soạn (thư mục \f{danh-gia-doanh-nghiep}), lấy số liệu thật về số cảnh báo
-mỗi ngày và chi phí kiểm duyệt một cảnh báo.
 \item Thử bandwidth nhỏ cho projected kernel của mạch đã khóa, theo kết quả ZZ fidelity góc nhỏ.
 \item Áp dụng cho dữ liệu giao dịch Việt Nam khi có nguồn công khai.
 \end{enumerate}
@@ -1012,14 +1012,26 @@ Chúng tôi đưa một QSVM họ ZZ feature map lên phần cứng lượng t�
 Baihua không cần SWAP. Một định lý dạng đóng cho phép kiểm chứng từng số đo chip. Trong đánh giá có kiểm soát, QSVM cao nhất trong các quantum kernel có entanglement
 chạy được trên chip, dao động ít nhất giữa các lần rút mẫu học, hơn SVM-RBF, và gần bằng SVM tuyến tính, random forest, logistic, XGBoost (khác biệt không có ý nghĩa
 thống kê). Entanglement, cố định hay phụ thuộc dữ liệu, không làm tăng chất lượng. So với công trình QSVM gần nhất trên cùng bộ dữ liệu, chúng tôi nạp
-nhiều features hơn bảy lần, chấm trên tập lớn hơn hàng trăm lần, và chưa thấy mất chất lượng khi lên chip trong các phép thử đã có. Về kinh tế, QSVM chặn được cùng số tiền như mô hình
+30 features thay vì 4 (ablation cho thấy thông tin nằm chủ yếu ở 15 features mạnh nhất), chấm trên tập lớn hơn hàng trăm lần, và chưa thấy mất chất lượng khi lên chip trong các phép thử đã có. Về kinh tế, QSVM chặn được cùng số tiền như mô hình
 cổ điển tốt nhất, và chi phí đo có thể giảm 6,2 lần không mất chất lượng; nhưng chưa có lợi thế kinh tế so với đối chứng cổ điển. Chúng tôi không tuyên bố quantum
 advantage. Giá trị của dự án là một quy trình minh bạch, tái lập được, mà sinh viên Việt Nam có thể chạy trên chip lượng tử miễn phí, và một ngưỡng cụ thể
 mà các feature map tương lai phải vượt để lượng tử có ý nghĩa kinh tế.
 
-\section*{Tái lập}
+\section*{Tái lập và kiểm chứng}
 
-Mã nguồn, số đo chip thô (nén) và nhật ký quyết định ở repo của đội. Các script chính: \f{encoding.py} (mã hóa, chuỗi cổng chung),
+Mọi con số trong bài kiểm chứng được từ ba nguồn mà ban giám khảo có thể xem (repo GitHub của đội, cấp quyền đọc khi được yêu cầu):
+\begin{enumerate}
+\item \textbf{Số đo chip thô}: mỗi mạch lưu nguyên bảng đếm chuỗi bit, kèm mã job của nhà cung cấp (\f{batch_job_id} trên Quantum Inspire,
+\f{tid} trên Quafu) và thời điểm tải về. Tuna-17: 5.520 mạch dùng được, cộng 1.045 mạch đo lúc chip xuống cấp được giữ riêng; Baihua: 185 mạch.
+Từ các bảng đếm này, \f{scripts/sqc_analyze.py} tính lại mọi tương quan chip--lý tưởng, và ai cũng có thể so với Định lý~\ref{thm:closed}.
+\item \textbf{Mã nguồn}: mỗi bảng và hình có một script sinh ra nó (danh sách bên dưới); \f{tests/} có các kiểm thử cho mã hóa, định lý dạng
+đóng và mô phỏng.
+\item \textbf{Kế hoạch ghi trước có dấu thời gian git}: \f{runs/locked_design.json} được commit trước khi chạy phần phụ thuộc, ví dụ
+\f{chip_evaluation_plan} (commit \f{d21e773}, 18/10 17:58), \f{economic_plan} (\f{21d3546}, 19/10 01:02), \f{entanglement_plan} (\f{bbd5446}, 19/10 02:00),
+\f{kernel_optimization_plan} (\f{5ccfc5f}, 19/10 02:23). Các mốc giờ tự ghi trong file đã được sửa cho khớp giờ commit (ghi chú \f{timestamps_note}).
+\end{enumerate}
+
+Các script chính: \f{encoding.py} (mã hóa, chuỗi cổng chung),
 \f{quantum_kernel_team.py} (khung mạch chung của đội), \f{qi_run.py} (Quantum Inspire), \f{sqc_run.py} (Quafu SQCLab), \f{kernel_lab.py} (mô phỏng, định lý
 dạng đóng), \f{classical_baseline.py}, \f{zz_baseline.py}, \f{lead_brickwork.py}, \f{knights_baseline.py}, \f{eval_hw_valid.py}, \f{eval_chip_trained.py},
 \f{economic_eval.py}, \f{shot_budget.py}, \f{econ_combine.py}, \f{paper_figures.py}. Hướng dẫn chạy từng bước trong \f{HUONG_DAN_CHAY.md}.
