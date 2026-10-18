@@ -95,8 +95,9 @@ vì $R_Y(\pi/2)\ket{0}=H\ket{0}$. Sự trùng nhau của (b) và (c) được ki
 
 \paragraph{4. Kết quả.} Trên phần cứng: Tuna-17, 15 qubit, số đo khớp công thức ($\expv{Z}$, $\expv{ZZ}$: $r\approx0{,}99$);
 Baihua, 30 qubit (mỗi đặc trưng một qubit), kernel trên số đo chip tách lớp ngang kernel lý tưởng (AUC 0,949 so với 0,950).
-Trên dữ liệu (mô phỏng, cùng quy trình chọn): mạch đã khóa đạt AP $0{,}748\pm0{,}002$. Mức này hơn ZZ feature map chuẩn
-(thí điểm 3 seed, mục~\ref{sec:run}), gần bằng rừng ngẫu nhiên ($0{,}765$) và hồi quy logistic ($0{,}762$), hơn SVM-RBF
+Trên dữ liệu (mô phỏng, cùng quy trình chọn): mạch đã khóa đạt AP $0{,}748\pm0{,}002$. Trong các kernel đo được trên chip (projected), mức này cao nhất: ZZ feature map chuẩn đạt 0,729 khi được chọn góc nhỏ
+(thí điểm 3 seed, mục~\ref{sec:run}). Với kernel fidelity và góc nhỏ, ZZ chuẩn đạt 0,756, nhỉnh hơn khoảng 0,01, nhưng kernel này
+cần một mạch cho mỗi cặp mẫu nên không chạy được trên chip ở quy mô train. Mạch đã khóa gần bằng rừng ngẫu nhiên ($0{,}765$) và hồi quy logistic ($0{,}762$), hơn SVM-RBF
 ($0{,}715$), và ổn định nhất trong các mô hình.
 
 \paragraph{5. Giới hạn, nói thẳng.} Vướng víu không làm tăng độ chính xác (bản bỏ CZ đạt cùng mức). Mạch đã khóa mô phỏng được
@@ -507,14 +508,18 @@ QSVM bỏ CZ & $0{,}752\pm0{,}006$ (0 sụp) & 0,964 & $0{,}708\pm0{,}167$ (1 s�
 Rừng ngẫu nhiên & $0{,}765\pm0{,}004$ & 0,971 & $0{,}756\pm0{,}010$ \\
 Hồi quy logistic & $0{,}762\pm0{,}018$ & 0,975 & $0{,}748\pm0{,}030$ \\
 SVM-RBF & $0{,}715\pm0{,}077$ (1 sụp) & 0,968 & $0{,}678\pm0{,}121$ (3 sụp) \\
-ZZ, fidelity$^{*}$ & $0{,}644\pm0{,}030$ & 0,956 & -- \\
-ZZ, projected$^{*}$ & $0{,}681\pm0{,}025$ & 0,955 & -- \\
+ZZ, góc nhỏ, fidelity$^{*}$ & $0{,}756\pm0{,}002$ & 0,965 & -- \\
+ZZ, góc nhỏ, projected$^{*}$ & $0{,}729\pm0{,}015$ & 0,972 & -- \\
+ZZ, lưới góc cũ, fidelity$^{*}$ & $0{,}644\pm0{,}030$ & 0,956 & -- \\
+ZZ, lưới góc cũ, projected$^{*}$ & $0{,}681\pm0{,}025$ & 0,955 & -- \\
 ZZ hệ số 1 (trưởng nhóm), fidelity$^{*}$ & $0{,}586\pm0{,}049$ & 0,952 & -- \\
 ZZ hệ số 1, projected$^{*}$ & $0{,}537\pm0{,}081$ & 0,942 & -- \\
 RYRZ+CX (Knights), fidelity & $0{,}740\pm0{,}011$ & 0,960 & -- \\
 RYRZ+CX, projected & $0{,}726\pm0{,}007$ & 0,962 & -- \\
-\multicolumn{4}{p{0.9\linewidth}}{\footnotesize $^{*}$ Thí điểm 3 seed (0--2); cùng seed, QSVM mạch đã khóa đạt $0{,}746$. Độ rộng $c$ của ZZ chuẩn
-luôn được chọn ở biên dưới của lưới (0,25); bản ZZ hệ số 1 (không nhân 2) dùng $c=1$; các bản fidelity và ZZ hệ số 1 là bản ghép 25 mô hình, tức $x\in(0,\pi)$ như trưởng nhóm. RYRZ+CX: 10 seed;
+\multicolumn{4}{p{0.9\linewidth}}{\footnotesize $^{*}$ Thí điểm 3 seed (0--2); cùng seed, QSVM mạch đã khóa đạt $0{,}746$. ZZ chuẩn: ``lưới góc cũ'' chọn $c$ trong
+$\{0{,}25;0{,}5;1\}$ và luôn chọn biên dưới; ``góc nhỏ'' mở rộng lưới thành $\{0{,}05;0{,}1;0{,}25;0{,}5;1\}$ và chọn $c=0{,}05$ hoặc $0{,}1$.
+Bản ZZ hệ số 1 (không nhân 2) dùng $c=1$, tức $x\in(0,\pi)$ như trưởng nhóm. Các dòng fidelity có dấu * và hai dòng ZZ hệ số 1
+là bản ghép 25 mô hình. RYRZ+CX: 10 seed;
 kernel fidelity cần một mạch cho mỗi cặp mẫu nên không chạy được trên chip ở quy mô train này. Brickwork ZZ của trưởng nhóm:
 đang chạy (\f{runs/lead_brickwork_s0-2.*}).} \\
 \bottomrule

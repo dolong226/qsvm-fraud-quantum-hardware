@@ -66,8 +66,8 @@ nằm trong \f{reports/quy-trinh-4-phase.pdf}.}}
   $0{,}748 \pm 0{,}002$, không seed nào sụp; random forest trên cùng dòng $0{,}765 \pm 0{,}004$; logistic
   $0{,}762$; SVM-RBF $0{,}715$. Kết luận: \emph{gần bằng} random forest và logistic (thấp hơn khoảng 0,017),
   ổn định nhất, hơn SVM-RBF cổ điển. Với quy tắc chọn cũ (v2): QSVM $0{,}741 \pm 0{,}044$, có 1/10 seed sụp.
-\item \textbf{So với feature map lượng tử khác (cùng quy trình).} ZZ feature map chuẩn 15 qubit 0,64--0,68
-  (3 seed); RYRZ+CX 6 qubit của gói Knights 0,740 với kernel fidelity, vốn không chạy được trên chip ở quy mô
+\item \textbf{So với feature map lượng tử khác (cùng quy trình).} ZZ feature map chuẩn 15 qubit, khi được chọn góc nhỏ: 0,756 với kernel fidelity
+  (không chạy được trên chip ở quy mô này) và 0,729 với kernel projected (3 seed); RYRZ+CX 6 qubit của gói Knights 0,740 với kernel fidelity, vốn không chạy được trên chip ở quy mô
   này, và 0,726 với kernel projected.
 \item \textbf{Vướng víu không làm tăng độ chính xác.} Với khóa v3, bản bỏ CZ đạt $0{,}752 \pm 0{,}006$, ngang
   bản có CZ. Kết luận cũ ``CZ giảm dao động bốn lần'' (v2) được rút lại: khi đó CZ chỉ che bớt lỗi chọn

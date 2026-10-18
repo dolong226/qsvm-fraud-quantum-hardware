@@ -53,7 +53,7 @@ Mọi kết quả chấm trên toàn bộ `valid.csv` (56.957 dòng, 57 gian l�
 | Chia ngẫu nhiên (khóa v1) | `robust_random_split_2160.*` | `ensembles.py --split random_split` |
 | ZZ chuẩn v3, 3 seed | `zz_baseline_v3_s0-2.*` | `zz_baseline.py` |
 | ZZ không nhân 2 (bản trưởng nhóm) | `zz_lead_alpha1_s0-2.*` | `zz_baseline.py --alpha 1` |
-| ZZ lưới độ rộng mở rộng | `zz_baseline_v3_wide_s0-2.*` (đang chạy) | `zz_baseline.py --bandwidths ...` |
+| ZZ lưới độ rộng mở rộng (c = 0,05 … 1): fidelity 0,756, projected 0,729 | `zz_baseline_v3_wide_s0-2.*` | `zz_baseline.py --bandwidths ...` |
 | RYRZ+CX (gói Knights) | `knights_ryrz_cx_v3_s0-9.*` | `knights_baseline.py` |
 | Brickwork ZZ (trưởng nhóm) | `lead_brickwork_s0-2.*` (đang chạy) | `lead_brickwork.py` |
 | Kinh tế v3 / v2 | `economic_eval_valid_v3_s0-4.*`, `economic_eval_valid_w2.csv` | `economic_eval.py` |

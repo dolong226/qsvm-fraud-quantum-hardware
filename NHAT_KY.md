@@ -22,3 +22,4 @@ Mọi giờ là giờ Việt Nam (UTC+7). Lịch sử khóa thiết kế đầy 
 | 18/10 chiều | Repo GitHub private mới `qsvm-fraud-quantum-hardware`, lịch sử sạch | Lịch sử repo cũ chứa dữ liệu thô |
 | 18/10 17:55 | Ghi trước kế hoạch đánh giá trên chip (`chip_evaluation_plan`) | Tránh diễn giải lại sau khi xem số |
 | 18/10 18:00 | Tự động đo 500 dòng valid trên Tuna-17 ngay khi đo xong train | Cần valid đo trên chip để có kết quả học và chấm hoàn toàn trên chip |
+| 18/10 19:45 | Sửa kết luận so với ZZ: mạch đã khóa cao nhất **trong các kernel đo được trên chip** (projected), không phải mọi ZZ | Khi cho ZZ chuẩn thử góc nhỏ (c = 0,05–0,1), kernel fidelity đạt 0,756 (hơn mạch đã khóa 0,746 ở 3/3 seed) nhưng cần một mạch cho mỗi cặp mẫu; kernel projected 0,729 |

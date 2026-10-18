@@ -38,7 +38,8 @@ Trên toàn bộ `valid.csv`, mô phỏng chính xác, cùng dòng train và cù
 | **QSVM, mạch đã khóa** | **0,748 ± 0,002** (10 seed, không seed nào sụp) |
 | QSVM bỏ CZ | 0,752 ± 0,006 (vướng víu không làm tăng chất lượng) |
 | RYRZ+CX 6 qubit (gói Knights), kernel fidelity / projected | 0,740 / 0,726 (kernel fidelity không chạy được trên chip ở quy mô này) |
-| ZZ feature map chuẩn 15 qubit, projected / fidelity | 0,681 / 0,644 (3 seed) |
+| ZZ feature map chuẩn 15 qubit, góc nhỏ (c = 0,05–0,1): fidelity / projected | 0,756 / 0,729 (3 seed; fidelity không chạy được trên chip ở quy mô này) |
+| ZZ feature map chuẩn, lưới góc cũ (c ≥ 0,25): projected / fidelity | 0,681 / 0,644 (3 seed) |
 | ZZ không nhân 2 (bản trưởng nhóm thử trên Quafu), fidelity / projected | 0,586 / 0,537 (3 seed) |
 | Brickwork ZZ của trưởng nhóm (16 qubit) | đang chạy |
 | Rừng ngẫu nhiên / hồi quy logistic / SVM-RBF | 0,765 / 0,762 / 0,715 |
@@ -52,7 +53,7 @@ Trên toàn bộ `valid.csv`, mô phỏng chính xác, cùng dòng train và cù
 - Ở 100 cảnh báo, mọi mô hình chặn khoảng 63,4%.
 - Chi phí phần cứng chưa hòa vốn.
 
-**Cách đọc:** QSVM gần bằng các mô hình cổ điển tốt nhất (thấp hơn khoảng 0,017), ổn định nhất, và đạt cao nhất trong các feature map lượng tử đã thử với kernel đo được trên chip. Mạch mô phỏng được bằng máy cổ điển.
+**Cách đọc:** QSVM gần bằng các mô hình cổ điển tốt nhất (thấp hơn khoảng 0,017), ổn định nhất, và đạt cao nhất trong các feature map lượng tử đã thử **với kernel đo được trên chip (projected)**. ZZ chuẩn với kernel fidelity và góc nhỏ nhỉnh hơn khoảng 0,01, nhưng kernel đó cần một mạch cho mỗi cặp mẫu. Mạch mô phỏng được bằng máy cổ điển.
 
 **Tập test chưa được chấm.** Theo gói Knights, tập test ULB từng được xem ở Stage 6.
 
