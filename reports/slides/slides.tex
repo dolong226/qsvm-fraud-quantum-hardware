@@ -342,6 +342,35 @@ Trên dữ liệu ULB, chất lượng đến từ \hl{mã hóa và projected ke
 \end{frame}
 
 % ================================================================ 5. kinh tế
+\begin{frame}{Giảm chi phí chip: bao nhiêu shot là đủ? (đo trên chip thật)}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\centering\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Shot/mạch & AP (CV) & $r(\expv{Z})$ & USD/GD \\
+\midrule
+Lý tưởng & 0,871 & 1 & -- \\
+\textbf{4.096} (chính) & \hl{0,871} & 0,986 & 6,12 \\
+\textbf{1.024} (khuyến nghị) & \hl{0,869} & 0,983 & \hl{2,21} \\
+256 (tiết kiệm) & 0,856 & 0,970 & 1,23 \\
+64 & \warn{0,849} & 0,925 & 0,98 \\
+\bottomrule
+\end{tabular}\\[0.4em]
+\scriptsize Tuna-17, 1.313 giao dịch train đã đo (186 gian lận); rút ngẫu nhiên $S$ trong 4.096 shot thật của mỗi mạch (giống hệt đo $S$ shot trên cùng chip), 3 lần rút; CV theo thời gian
+\column{0.42\textwidth}
+\begin{itemize}
+\item \hl{4.096 shot}: mọi phép đo của đội; học từ số đo chip \hl{bằng lý tưởng}
+\item \hl{1.024 shot}: \hl{rẻ hơn 2,8 lần}, chất lượng giữ nguyên
+\item \textbf{256 shot}: rẻ hơn 5 lần, mất khoảng 0,015 AP và dao động hơn
+\item \warn{64 shot}: mô phỏng chỉ có nhiễu shot nói là đủ, \warn{chip thật nói là không} (mất 0,022)
+\end{itemize}
+\vspace{0.3em}
+\small Chi phí theo bảng giá Amazon Braket (Rigetti Cepheus): 3 mạch $\times$ (0,30 USD/task + 0,000425 USD/shot).
+\end{columns}
+\src{scripts/chip\_shot\_check.py; runs/chip\_shot\_check.csv}
+\end{frame}
+
 \begin{frame}{Giá trị kinh tế: tiền chặn được trong N cảnh báo đầu}
 \begin{columns}[T]
 \column{0.52\textwidth}
