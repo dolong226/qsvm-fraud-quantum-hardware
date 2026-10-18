@@ -166,6 +166,13 @@
    "confirmation_on_valid": "failed: XY configs reach valid AP 0.65-0.69 vs 0.75 for XYZ; caught_amount@50 5,584 at 64 shots vs 7,756 for XYZ. The 1-SE bar (SE 0.032 from 9 fold APs) was too loose to separate XY from XYZ on the folds",
    "other_findings": "XYZ keeps valid AP 0.744-0.752 and caught_amount@50/@100 at every shot level down to 64 (0.98 USD per transaction, 6.2x cheaper than 4,096 shots); Z only (classical products, not eligible) reaches 0.749-0.753",
    "amendment_post_hoc": "phases 2 and 3 are run twice: with the pre-registered decision (XY, 64 shots) and, labelled post hoc, with the cheapest XYZ config (XYZ, 64 shots), chosen after seeing valid"
+  },
+  "phase2_3_result": {
+   "written": "2026-10-19T02:40:00",
+   "files": "runs/econ_combine_XY_S64*, runs/econ_combine_XYZ_S64* (post hoc)",
+   "phase3": "failed in both configs. Pre-registered XY@64: partner SVM-RBF, CV AP vs classical pair RF+SVM-RBF -0.012 (SE 0.007, 2/9 blocks). Post hoc XYZ@64: partner RF, -0.017 (SE 0.015, 5/9 blocks); on valid QSVM+RF 0.758 vs RF+SVM-RBF 0.755, caught_amount@50 7,431 vs 7,540",
+   "phase2": "failed. XY@64 re-scoring lowers caught_amount@50 for every stage-1 model. XYZ@64: logistic top-200 re-scored with QSVM gains 281 units at N=50 for 196 USD of hardware, but re-scoring the same shortlist with classical SVM-RBF gains 282 at no hardware cost; with RF or SVM-RBF as stage 1 QSVM adds nothing",
+   "conclusion": "no economic advantage of QSVM over classical models on valid.csv; the money gain at N=50 belongs to kernel methods (QSVM and SVM-RBF reach the same 7,755)"
   }
  }
 }

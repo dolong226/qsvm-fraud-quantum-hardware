@@ -37,7 +37,7 @@ def chip_vs_ideal():
                        sp["layers"], sp["equator"], sp["weight_power"])
     x, rows, total = chip_rows(TRAIN_RUN, read_part("time_split", "train"), sp["n"], corrected=True)
     ideal = analytic_one_layer(angles(rows, enc), sp)
-    fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.6))
+    fig, axes = plt.subplots(2, 3, figsize=(7.6, 5.6), constrained_layout=True)
     stats = {}
     for ax, (name, sl) in zip(axes.ravel(), BLOCKS.items()):
         h, i = x[:, sl].ravel(), ideal[:, sl].ravel()
@@ -67,7 +67,7 @@ def tuna_chain():
     g.add_edges_from(map(tuple, cfg["coupling"]))
     chain = cfg["chain"]
     on_chain = {frozenset(e) for e in zip(chain, chain[1:])}
-    pos = nx.kamada_kawai_layout(g)
+    pos = nx.planar_layout(g) if nx.check_planarity(g)[0] else nx.kamada_kawai_layout(g)
     fig, ax = plt.subplots(figsize=(4.2, 4.2))
     other = [e for e in g.edges if frozenset(e) not in on_chain]
     nx.draw_networkx_edges(g, pos, edgelist=other, edge_color="#bbbbbb", width=1.2, style="dashed", ax=ax)
