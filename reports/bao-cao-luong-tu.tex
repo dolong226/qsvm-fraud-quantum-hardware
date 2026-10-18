@@ -94,6 +94,35 @@ hoặc hơn mô hình cổ điển trong cùng điều kiện. Ba nguyên tắc 
   vì vậy mọi kết luận được viết ở mức dữ liệu cho phép.
 \end{enumerate}
 
+\section{Học hỏi từ các công trình trước}\label{sec:related}
+
+Phát hiện gian lận thẻ bằng học máy lượng tử đã được nhiều nhóm làm. Đội không đặt mục tiêu khác biệt hoàn toàn,
+mà làm lại bài toán theo các cách đã được kiểm chứng, áp dụng cho điều kiện của sinh viên Việt Nam: chip lượng tử
+truy cập được miễn phí từ Việt Nam (Tuna-17 của Quantum Inspire, Baihua của Quafu) và bối cảnh kinh tế Việt Nam
+(báo cáo kinh tế riêng). Bảng~\ref{tab:related} ghi rõ đội học gì từ mỗi công trình.
+
+\begin{table}[H]
+\centering\small
+\caption{Các công trình đội tham khảo và phần đội áp dụng.}\label{tab:related}
+\begin{tabularx}{\linewidth}{p{0.24\linewidth}X X}
+\toprule
+Công trình & Họ làm gì & Đội áp dụng \\
+\midrule
+Havlíček và cộng sự, 2019~\cite{havlicek2019} & ZZ feature map, kernel lượng tử cho SVM & Khung mạch xuất phát; mạch của đội là một biến thể (mục~\ref{sec:model}) \\
+Kyriienko, Magnusson, 2022~\cite{kyriienko2022} & Kernel lượng tử cho one-class SVM trên dữ liệu gian lận thẻ, mô phỏng tới 20 qubit; AP cao hơn kernel cổ điển khoảng 15\% ở 20 qubit &
+  Dùng AP làm chỉ số chính; so trực tiếp với SVM kernel RBF. Đội làm bản có giám sát và kiểm chứng trên chip thật \\
+El Alami và cộng sự, 2026~\cite{elalami2026} & So sánh VQC, SQNN, EQNN cho gian lận thẻ; thử năm loại nhiễu lượng tử & Đánh giá độ bền với nhiễu: đội đo trên chip thật và mô phỏng nhiễu shot (số shot, số cơ sở đo) \\
+Archer Materials, 2026~\cite{archer2026} & Mạng nơ-ron lượng tử trên chip IQM Garnet 20 qubit qua Amazon Braket; trên chip bắt 18/19 vụ gian lận của tập kiểm tra nhỏ, báo động nhầm nhiều hơn mô phỏng; chưa vượt cổ điển &
+  Báo cáo song song chip và mô phỏng, nói thẳng khi chưa vượt cổ điển; báo số vụ bắt được trong N cảnh báo đầu \\
+qBraid HAQS 2022~\cite{qbraid2022} & Thử thách QML chấm cả độ chính xác và chi phí chạy trên chip thật & Tính chi phí USD cho mỗi giao dịch và tìm cấu hình rẻ nhất giữ được chất lượng \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Điểm đội bổ sung so với các công trình trên: học và chấm hoàn toàn trên số đo chip với hàng nghìn mạch; dùng đủ 30 đặc
+trưng (15 qubit trên Tuna-17, 30 qubit trên Baihua không cần SWAP); công thức đóng cho giá trị chip phải đo; kế hoạch
+đánh giá ghi trước khi xem kết quả; đối chứng với các mạch lượng tử chuẩn và với bản bỏ CZ.
+
 \section{Dữ liệu và quy trình đánh giá}
 
 \paragraph{Dữ liệu.} Bộ Credit Card Fraud Detection (ULB/Worldline)~\cite{dalpozzolo2015}:
@@ -471,6 +500,14 @@ Script & Vai trò \\
   \emph{Nature Communications} 12, 2631, 2021. DOI: 10.1038/s41467-021-22539-9.
 \bibitem{bowles2024} J. Bowles, S. Ahmed, M. Schuld. Better than classical? The subtle art of
   benchmarking quantum machine learning models. arXiv:2403.07059, 2024.
+\bibitem{kyriienko2022} O. Kyriienko, E. B. Magnusson. Unsupervised quantum machine learning for fraud detection.
+  arXiv:2208.01203, 2022.
+\bibitem{elalami2026} M. El Alami, N. Innan, M. Shafique, M. Bennai. Comparative performance analysis of quantum
+  machine learning architectures for credit card fraud detection. \emph{Applied Intelligence} 56, 83, 2026.
+  arXiv:2412.19441.
+\bibitem{archer2026} Archer quantum fraud test advances on real hardware. \emph{IT Brief Australia}, 06/2026.
+  https://itbrief.com.au/story/archer-quantum-fraud-test-advances-on-real-hardware (truy cập 19/10/2026).
+\bibitem{qbraid2022} qBraid. HAQS 2022 review. https://qbraid.com/press/haas-2022-review (truy cập 19/10/2026).
 \end{thebibliography}
 
 \end{document}
