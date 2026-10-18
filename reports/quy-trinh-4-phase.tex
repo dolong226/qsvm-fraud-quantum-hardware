@@ -509,8 +509,14 @@ Hồi quy logistic & $0{,}762\pm0{,}018$ & 0,975 & $0{,}748\pm0{,}030$ \\
 SVM-RBF & $0{,}715\pm0{,}077$ (1 sụp) & 0,968 & $0{,}678\pm0{,}121$ (3 sụp) \\
 ZZ map, kernel fidelity, bagging 25$^{*}$ & $0{,}644\pm0{,}030$ & 0,956 & -- \\
 ZZ map, kernel projected$^{*}$ & $0{,}681\pm0{,}025$ & 0,955 & -- \\
-\multicolumn{4}{p{0.9\linewidth}}{\footnotesize $^{*}$ Thí điểm 3 seed (0--2); cùng seed, QSVM mạch đã khóa đạt $0{,}746$. Độ rộng $c$ luôn được chọn ở biên dưới
-của lưới (0,25).} \\
+ZZ không nhân 2 (trưởng nhóm), fidelity, bagging 25$^{*}$ & $0{,}586\pm0{,}049$ & 0,952 & -- \\
+ZZ không nhân 2, projected, bagging 25$^{*}$ & $0{,}537\pm0{,}081$ & 0,942 & -- \\
+RYRZ+CX (gói Knights, 6 qubit), fidelity & $0{,}740\pm0{,}011$ & 0,960 & -- \\
+RYRZ+CX, projected & $0{,}726\pm0{,}007$ & 0,962 & -- \\
+\multicolumn{4}{p{0.9\linewidth}}{\footnotesize $^{*}$ Thí điểm 3 seed (0--2); cùng seed, QSVM mạch đã khóa đạt $0{,}746$. Độ rộng $c$ của ZZ chuẩn
+luôn được chọn ở biên dưới của lưới (0,25); bản ZZ không nhân 2 dùng $c=1$, tức $x\in(0,\pi)$ như trưởng nhóm. RYRZ+CX: 10 seed;
+kernel fidelity cần một mạch cho mỗi cặp mẫu nên không chạy được trên chip ở quy mô train này. Brickwork ZZ của trưởng nhóm:
+đang chạy (\f{runs/lead_brickwork_s0-2.*}).} \\
 \bottomrule
 \end{tabular}
 \end{table}
