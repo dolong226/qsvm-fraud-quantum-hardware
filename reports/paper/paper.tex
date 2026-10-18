@@ -56,9 +56,9 @@ $10^{-15}$) và trên chip Tuna-17 ($\expv{Z}$, $\expv{ZZ}$: $r=0{,}986$ trên 1
 không cần SWAP; kernel tính từ số đo chip tách lớp ngang kernel lý tưởng (AUC 0,949 so với 0,950).
 
 \noindent Trên tập phát triển (56.957 giao dịch, 57 gian lận), QSVM đạt average precision (AP) $0{,}748\pm0{,}002$ (10 seed): cao nhất trong
-các quantum kernel chạy được trên chip (ZZ feature map projected 0,729; brickwork ZZ 0,733; RYRZ+CX 0,726), ổn định nhất trong mọi mô
-hình, hơn SVM-RBF (0,715) và SVM đa thức (0,731), thấp hơn SVM tuyến tính (0,772), random forest (0,765), logistic regression (0,762) và
-XGBoost (0,757); các khoảng tin cậy bootstrap của chênh lệch với cổ điển đều chứa 0. Mọi lựa chọn được ghi trước khi xem kết quả, và mọi
+các quantum kernel có entanglement chạy được trên chip (ZZ feature map projected 0,729; brickwork ZZ 0,733; RYRZ+CX 0,726; bản bỏ entanglement
+đạt cùng mức 0,752), dao động ít nhất giữa các lần rút mẫu học trong mọi mô hình, hơn SVM-RBF (0,715) và SVM đa thức (0,731), thấp hơn SVM tuyến tính (0,772), random forest (0,765), logistic regression (0,762) và
+XGBoost (0,757); các khoảng tin cậy bootstrap của chênh lệch với cổ điển đều chứa 0. Các quyết định được ghi lại kèm thời điểm, phần lớn trước khi xem kết quả; hai lần đổi thiết kế sau khi xem valid được công khai, và mọi
 đối chứng được báo cáo kể cả khi bất lợi: bản bỏ CZ đạt cùng mức, và thay CZ bằng tương tác $R_{ZZ}$ phụ thuộc dữ liệu (như ZZ feature map)
 còn kém hơn, nên entanglement không đóng góp vào chất lượng; đo riêng cơ sở $Z$ cũng đạt cùng mức. Về kinh tế, QSVM chặn được 63,4\% giá trị gian lận trong 100 cảnh báo đầu, bằng các mô hình cổ điển. Mô phỏng shot noise
 chính xác cho thấy chất lượng giữ nguyên khi giảm từ 4.096 xuống 64 shot, hạ chi phí phần cứng từ 6,12 xuống 0,98~USD mỗi giao
@@ -177,7 +177,7 @@ quy mô và mức mất mát khi lên chip (Bảng~\ref{tab:compare}) \\
 Features vào mạch & không công bố & 4 (nén bằng PCA) & \textbf{30, đủ cả} \\
 Số giao dịch & không công bố & 150 & \textbf{2.520 học, 56.957 chấm} \\
 Phần cứng & máy mô phỏng 39 qubit & chip thật (không nêu tên) & \textbf{Tuna-17, hàng nghìn mạch; Baihua 30 qubit} \\
-Chip so với mô phỏng & -- & \textbf{tụt 0,73 $\to$ 0,62} & \textbf{không tụt} (AP chip $=$ lý tưởng; mục~\ref{sec:e2e}) \\
+Chip so với mô phỏng & -- & \textbf{tụt 0,73 $\to$ 0,62} & \textbf{chưa thấy tụt} trong các phép thử đã có (98 dòng valid, khóa v1; Baihua 60 mẫu; mục~\ref{sec:e2e}) \\
 Tối ưu kernel & có (theo tên đề tài) & so 3 feature map & bandwidth; tối ưu tham số góc (mục~\ref{sec:kta}) \\
 Đánh giá bởi doanh nghiệp & có (một công ty bảo hiểm) & không & đang liên hệ (phiếu đánh giá đã soạn) \\
 Phân tích kinh tế & không công bố & không & tiền chặn được, chi phí theo giao dịch, hòa vốn \\
@@ -210,7 +210,7 @@ thắng chung cuộc với tối ưu danh mục đầu tư & Đội thắng khô
 chỉ so với SVM-RBF; so với random forest trên dữ liệu thật thì cổ điển thắng. Kết quả của chúng tôi khớp bức tranh này: QSVM hơn
 SVM-RBF nhưng thấp hơn random forest và SVM tuyến tính (khác biệt không có ý nghĩa thống kê). Công trình gần nhất trên đúng bộ ULB (Arora và
 cộng sự, 10/2026) chỉ nạp được 4 features cho 150 mẫu và mất 0,11 PR-AUC khi lên chip; chúng tôi nạp đủ 30 features, chấm toàn bộ tập
-phát triển, và không thấy mất mát khi lên chip (Bảng~\ref{tab:compare}). (ii) Không công trình nào kể trên có phân tích kinh tế bằng tiền hay chi phí phần cứng theo giao dịch.
+phát triển, và chưa thấy mất mát khi lên chip trong các phép thử đã có; phép thử học và chấm hoàn toàn trên chip đang chạy (Bảng~\ref{tab:compare}). (ii) Không công trình nào kể trên có phân tích kinh tế bằng tiền hay chi phí phần cứng theo giao dịch.
 (iii) Các bài thắng giải hackathon chủ yếu chạy mô phỏng hoặc vài mạch trên chip; học và chấm hoàn toàn trên chip ở quy mô hàng nghìn
 mạch là điểm chúng tôi bổ sung.
 
@@ -644,7 +644,9 @@ SVM-RBF & -- & -- & 10 & $0{,}715\pm0{,}077$ & 0,968 & 8/10 \\
 
 \paragraph{Đọc kết quả.}
 \begin{enumerate}
-\item Trong các quantum kernel \emph{chạy được trên chip} ở quy mô train (projected), mạch đã khóa cao nhất và ổn định nhất (độ lệch chuẩn 0,002).
+\item Trong các quantum kernel có entanglement \emph{chạy được trên chip} ở quy mô train (projected), mạch đã khóa cao nhất; bản bỏ entanglement đạt
+cùng mức (0,752). Độ lệch chuẩn 0,002 là dao động khi rút lại mẫu học (seed), nhỏ nhất trong mọi mô hình; nó không phải độ bất định khi tổng quát
+hóa sang dữ liệu mới, vốn lớn hơn nhiều (Bảng~\ref{tab:ci}).
 \item ZZ chuẩn với fidelity kernel và bandwidth nhỏ đạt 0,756, nhỉnh hơn khoảng 0,01 ở 3/3 seed, khớp kết quả về bandwidth~\cite{shaydulin2022,canatar2023}.
 Nhưng kernel này cần $N(N-1)/2\approx3{,}2$ triệu mạch để học với $N=2.520$, không khả thi trên chip.
 \item So với cổ điển: hơn SVM-RBF (bản kernel cổ điển tương ứng, vốn sụp ở 1/10 seed), thấp hơn SVM tuyến tính, random forest, logistic và
@@ -685,7 +687,8 @@ hình cho gần đúng ma trận này (random forest: 45,4 / 54,6 / 11,6). Ở �
 
 \begin{table}[H]
 \centering\small
-\caption{Chênh lệch AP (mô hình cổ điển $-$ QSVM) trên valid: bootstrap phân tầng theo cặp, 200 mẫu cho mỗi seed, gộp 10 seed.}
+\caption{Chênh lệch AP (mô hình cổ điển $-$ QSVM) trên valid: bootstrap phân tầng theo cặp, 200 mẫu cho mỗi seed, gộp 10 seed
+(\f{scripts/bootstrap_ci.py}).}
 \label{tab:ci}
 \begin{tabular}{lcc}
 \toprule
@@ -827,7 +830,8 @@ của \f{Amount}; chúng tôi viết ``đơn vị'' và không quy đổi. Tập
 
 \begin{table}[H]
 \centering\small
-\caption{Số tiền gian lận chặn được trên toàn bộ valid (khóa v3, trung bình 5 seed).}
+\caption{Số tiền gian lận chặn được trên toàn bộ valid (khóa v3, trung bình 5 seed 0--4). Trên 10 seed (Bảng~\ref{tab:operating}, cùng quy trình),
+ở $N=50$: QSVM 7.755, SVM tuyến tính 7.722, logistic 7.598, random forest 7.431.}
 \label{tab:money}
 \begin{tabular}{lcccccc}
 \toprule
@@ -972,6 +976,15 @@ bảng~\cite{bowles2024,huang2021}.
 test quyết định.
 \item \textbf{Test nhỏ.} 75 gian lận; khoảng tin cậy AP cỡ $\pm0{,}1$; khác biệt 0,017--0,024 với random forest hay SVM tuyến tính sẽ không
 phân biệt được.
+\item \textbf{Rò rỉ nhãn trong CV của QSVM.} Trọng số feature $w_j$ và thứ tự gán vào ô $R_Y$ được tính từ AUC đơn biến trên toàn bộ \f{train.csv},
+kể cả các dòng nằm trong khối kiểm tra của time-forward folds, và không tính lại theo từng fold. Valid và test không bị ảnh hưởng (mã hóa chỉ fit trên
+train), nhưng AP trên CV của QSVM lạc quan hơn của mô hình cổ điển (vốn không dùng nhãn khi chuẩn hóa), và việc chọn $(g,C)$, chọn cấu hình ở
+phương án 1 dựa trên CV đó. Chưa đo mức ảnh hưởng; cách sửa là fit lại mã hóa trên khối học của từng fold.
+\item \textbf{Feature mạnh nhất nằm trên qubit kém nhất.} Chuỗi 15 qubit trên Tuna-17 là đường đi đầu tiên tìm được, không chọn theo độ trung thực.
+Hai feature mạnh nhất (V14, V12) nằm ở qubit logic 0 và 1, tức qubit vật lý 0 và 1, đúng hai qubit đọc $\expv{X}$ kém nhất (mục~\ref{sec:chip}).
+Gán feature mạnh vào qubit tốt là một cải tiến rẻ chưa làm.
+\item \textbf{Chưa có ablation bỏ ô $R_Z$.} Đo riêng $Z$ (chỉ phụ thuộc 15 góc $R_Y$) đã đạt AP 0,75, nên 15 features ở ô $R_Z$ có thể đóng góp ít;
+``nạp đủ 30 features'' đúng về mạch, nhưng chưa chứng minh cả 30 đều cần thiết.
 \item \textbf{Mô hình đơn giản đã gần tối ưu.} SVM tuyến tính đạt AP cao nhất; dữ liệu ULB (features PCA) gần như tách được tuyến tính, nên
 không gian đặc trưng lượng tử có ít chỗ để tạo khác biệt.
 \item \textbf{Một bộ dữ liệu, dữ liệu cũ} (châu Âu, 2013, features đã PCA); kết quả không suy trực tiếp ra Việt Nam 2026.
@@ -996,10 +1009,10 @@ mỗi ngày và chi phí kiểm duyệt một cảnh báo.
 \section{Kết luận}
 
 Chúng tôi đưa một QSVM họ ZZ feature map lên phần cứng lượng tử thật với đủ 30 features: 15 qubit trên Tuna-17 ở quy mô hàng nghìn mạch, 30 qubit trên
-Baihua không cần SWAP. Một định lý dạng đóng cho phép kiểm chứng từng số đo chip. Trong đánh giá có kiểm soát và ghi trước, QSVM cao nhất trong các quantum kernel
-chạy được trên chip, ổn định nhất trong mọi mô hình, hơn SVM-RBF, và gần bằng SVM tuyến tính, random forest, logistic, XGBoost (khác biệt không có ý nghĩa
+Baihua không cần SWAP. Một định lý dạng đóng cho phép kiểm chứng từng số đo chip. Trong đánh giá có kiểm soát, QSVM cao nhất trong các quantum kernel có entanglement
+chạy được trên chip, dao động ít nhất giữa các lần rút mẫu học, hơn SVM-RBF, và gần bằng SVM tuyến tính, random forest, logistic, XGBoost (khác biệt không có ý nghĩa
 thống kê). Entanglement, cố định hay phụ thuộc dữ liệu, không làm tăng chất lượng. So với công trình QSVM gần nhất trên cùng bộ dữ liệu, chúng tôi nạp
-nhiều features hơn bảy lần, chấm trên tập lớn hơn hàng trăm lần, và không mất chất lượng khi lên chip. Về kinh tế, QSVM chặn được cùng số tiền như mô hình
+nhiều features hơn bảy lần, chấm trên tập lớn hơn hàng trăm lần, và chưa thấy mất chất lượng khi lên chip trong các phép thử đã có. Về kinh tế, QSVM chặn được cùng số tiền như mô hình
 cổ điển tốt nhất, và chi phí đo có thể giảm 6,2 lần không mất chất lượng; nhưng chưa có lợi thế kinh tế so với đối chứng cổ điển. Chúng tôi không tuyên bố quantum
 advantage. Giá trị của dự án là một quy trình minh bạch, tái lập được, mà sinh viên Việt Nam có thể chạy trên chip lượng tử miễn phí, và một ngưỡng cụ thể
 mà các feature map tương lai phải vượt để lượng tử có ý nghĩa kinh tế.
@@ -1010,6 +1023,14 @@ Mã nguồn, số đo chip thô (nén) và nhật ký quyết định ở repo c
 \f{quantum_kernel_team.py} (khung mạch chung của đội), \f{qi_run.py} (Quantum Inspire), \f{sqc_run.py} (Quafu SQCLab), \f{kernel_lab.py} (mô phỏng, định lý
 dạng đóng), \f{classical_baseline.py}, \f{zz_baseline.py}, \f{lead_brickwork.py}, \f{knights_baseline.py}, \f{eval_hw_valid.py}, \f{eval_chip_trained.py},
 \f{economic_eval.py}, \f{shot_budget.py}, \f{econ_combine.py}, \f{paper_figures.py}. Hướng dẫn chạy từng bước trong \f{HUONG_DAN_CHAY.md}.
+
+\section*{Khai báo sử dụng AI (theo Điều 14 Thể lệ)}
+
+\textbf{[Bản nháp, đội cần xác nhận và bổ sung phần đóng góp của từng thành viên trước khi nộp.]}
+Bộ tài liệu định hướng ban đầu được tạo với hỗ trợ của Codex. Phần lớn mã nguồn trong \f{scripts/}, các phân tích, việc điều phối chạy trên chip
+và bản thảo báo cáo, paper, slide được thực hiện với trợ lý lập trình Claude Code (Anthropic) theo yêu cầu và quyết định của đội. Đội chịu trách
+nhiệm về hướng nghiên cứu, các quyết định thiết kế và đánh giá (ghi trong \f{NHAT_KY.md} và \f{runs/locked_design.json}), việc kiểm tra kết quả, và nội dung
+cuối cùng. Phần đóng góp cụ thể của từng thành viên: \emph{[đội điền]}.
 
 \section*{Lời cảm ơn}
 
