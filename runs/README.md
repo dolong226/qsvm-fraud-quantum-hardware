@@ -55,7 +55,7 @@ Mọi kết quả chấm trên toàn bộ `valid.csv` (56.957 dòng, 57 gian l�
 | ZZ không nhân 2 (bản trưởng nhóm) | `zz_lead_alpha1_s0-2.*` | `zz_baseline.py --alpha 1` |
 | ZZ lưới độ rộng mở rộng (c = 0,05 … 1): fidelity 0,756, projected 0,729 | `zz_baseline_v3_wide_s0-2.*` | `zz_baseline.py --bandwidths ...` |
 | RYRZ+CX (gói Knights) | `knights_ryrz_cx_v3_s0-9.*` | `knights_baseline.py` |
-| Brickwork ZZ (trưởng nhóm) | `lead_brickwork_s0-2.*` (đang chạy) | `lead_brickwork.py` |
+| Brickwork ZZ (trưởng nhóm) | `lead_brickwork_s0-2.*` | `lead_brickwork.py` |
 | Kinh tế v3 / v2 | `economic_eval_valid_v3_s0-4.*`, `economic_eval_valid_w2.csv` | `economic_eval.py` |
 | Kiểm tra code mô hình học trên số đo chip (697 dòng train): chip 0,738, lý tưởng 0,740 | `eval_chip_trained_codecheck.csv` | `eval_chip_trained.py` |
 | Thăm dò thiết kế ngày 17/10 (lịch sử) | `design_search.csv`, `kernel_lab*.json`, `compare_seeds*.csv`, `ensembles*.csv`, `learning_*`, `explore_offset.csv`, `sweep_one_layer.csv` | script trong `scripts/` và `archive/scripts-explore/` |

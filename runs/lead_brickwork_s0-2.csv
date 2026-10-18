@@ -1,0 +1,7 @@
+seed,model,params,ap,auc,caught50,caught100,caught200
+0,"lead brickwork ZZ, projected",c=0.25 g=0.25 C=0.1,0.7349173611800882,0.9608485184842599,41,43,44
+0,"lead brickwork ZZ, projected bagged x25",c=0.25 g=0.25 C=0.1,0.7316371294913697,0.9600536490611415,41,43,44
+1,"lead brickwork ZZ, projected",c=0.25 g=0.25 C=1,0.7456458734631931,0.9652646995344248,40,44,44
+1,"lead brickwork ZZ, projected bagged x25",c=0.25 g=0.25 C=1,0.7434991692901949,0.9671488915610643,40,44,44
+2,"lead brickwork ZZ, projected",c=0.5 g=0.25 C=0.1,0.7268825923271703,0.974509604415256,40,42,45
+2,"lead brickwork ZZ, projected bagged x25",c=0.5 g=0.25 C=0.1,0.7239243721308688,0.9738130916042301,40,42,45

@@ -516,12 +516,13 @@ ZZ hệ số 1 (trưởng nhóm), fidelity$^{*}$ & $0{,}586\pm0{,}049$ & 0,952 &
 ZZ hệ số 1, projected$^{*}$ & $0{,}537\pm0{,}081$ & 0,942 & -- \\
 RYRZ+CX (Knights), fidelity & $0{,}740\pm0{,}011$ & 0,960 & -- \\
 RYRZ+CX, projected & $0{,}726\pm0{,}007$ & 0,962 & -- \\
+Brickwork ZZ (trưởng nhóm), projected$^{*}$ & $0{,}733\pm0{,}010$ & 0,967 & -- \\
 \multicolumn{4}{p{0.9\linewidth}}{\footnotesize $^{*}$ Thí điểm 3 seed (0--2); cùng seed, QSVM mạch đã khóa đạt $0{,}746$. ZZ chuẩn: ``lưới góc cũ'' chọn $c$ trong
 $\{0{,}25;0{,}5;1\}$ và luôn chọn biên dưới; ``góc nhỏ'' mở rộng lưới thành $\{0{,}05;0{,}1;0{,}25;0{,}5;1\}$ và chọn $c=0{,}05$ hoặc $0{,}1$.
 Bản ZZ hệ số 1 (không nhân 2) dùng $c=1$, tức $x\in(0,\pi)$ như trưởng nhóm. Các dòng fidelity có dấu * và hai dòng ZZ hệ số 1
 là bản ghép 25 mô hình. RYRZ+CX: 10 seed;
-kernel fidelity cần một mạch cho mỗi cặp mẫu nên không chạy được trên chip ở quy mô train này. Brickwork ZZ của trưởng nhóm:
-đang chạy (\f{runs/lead_brickwork_s0-2.*}).} \\
+kernel fidelity cần một mạch cho mỗi cặp mẫu nên không chạy được trên chip ở quy mô train này. Brickwork ZZ của trưởng nhóm (16 qubit, 30 CX):
+bản ghép 25 mô hình, $c$ chọn $0{,}25$ hoặc $0{,}5$; mạch đã khóa hơn ở 2/3 seed (\f{runs/lead_brickwork_s0-2.*}).} \\
 \bottomrule
 \end{tabular}
 \end{table}

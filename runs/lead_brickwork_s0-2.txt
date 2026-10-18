@@ -1,0 +1,9 @@
+valid projected features ready
+seed 0: [('projected', 0.735, 'c=0.25 g=0.25 C=0.1'), ('projected bagged x25', 0.732, 'c=0.25 g=0.25 C=0.1')]
+seed 1: [('projected', 0.746, 'c=0.25 g=0.25 C=1'), ('projected bagged x25', 0.743, 'c=0.25 g=0.25 C=1')]
+seed 2: [('projected', 0.727, 'c=0.5 g=0.25 C=0.1'), ('projected bagged x25', 0.724, 'c=0.5 g=0.25 C=0.1')]
+                                            ap           auc        caught50        caught100     
+                                          mean    std   mean    std     mean    std      mean  std
+model                                                                                             
+lead brickwork ZZ, projected             0.736  0.009  0.967  0.007   40.333  0.577      43.0  1.0
+lead brickwork ZZ, projected bagged x25  0.733  0.010  0.967  0.007   40.333  0.577      43.0  1.0

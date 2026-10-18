@@ -41,7 +41,7 @@ Trên toàn bộ `valid.csv`, mô phỏng chính xác, cùng dòng train và cù
 | ZZ feature map chuẩn 15 qubit, góc nhỏ (c = 0,05–0,1): fidelity / projected | 0,756 / 0,729 (3 seed; fidelity không chạy được trên chip ở quy mô này) |
 | ZZ feature map chuẩn, lưới góc cũ (c ≥ 0,25): projected / fidelity | 0,681 / 0,644 (3 seed) |
 | ZZ không nhân 2 (bản trưởng nhóm thử trên Quafu), fidelity / projected | 0,586 / 0,537 (3 seed) |
-| Brickwork ZZ của trưởng nhóm (16 qubit) | đang chạy |
+| Brickwork ZZ của trưởng nhóm (16 qubit, 30 CX), projected | 0,733 ± 0,010 (3 seed; mạch đã khóa hơn ở 2/3 seed) |
 | Rừng ngẫu nhiên / hồi quy logistic / SVM-RBF | 0,765 / 0,762 / 0,715 |
 
 **Phần cứng:**
@@ -61,13 +61,12 @@ Trên toàn bộ `valid.csv`, mô phỏng chính xác, cùng dòng train và cù
 
 | Việc | Trạng thái |
 |---|---|
-| Đo train trên Tuna-17 (7.663 mạch) | Đang chạy, dự kiến xong sáng 19/10 |
+| Đo train trên Tuna-17 (7.663 mạch) | Đang chạy (3.710 lúc 22:41 18/10, khoảng 250 mạch/giờ), dự kiến xong chiều 19/10 |
 | Đo 500 dòng valid trên Tuna-17 (1.500 mạch) | Tự khởi động khi train xong |
-| ZZ lưới độ rộng mở rộng; brickwork ZZ của trưởng nhóm | Đang chạy |
+| ZZ lưới độ rộng mở rộng; brickwork ZZ của trưởng nhóm | Xong (bảng tổng: `runs/summary_v3.md`) |
 
 **Tiếp theo:**
 1. Chạy `scripts/eval_chip_trained.py`: mô hình học và chấm hoàn toàn trên số đo chip. Tiêu chí đã ghi trước trong `runs/locked_design.json`.
-2. Lập bảng so sánh tổng các feature map lượng tử và mô hình cổ điển.
 3. Chấm test một lần, khi cả đội đồng ý.
 
 Chi tiết từng bước: `HUONG_DAN_CHAY.md`.
