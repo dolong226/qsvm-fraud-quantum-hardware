@@ -1,0 +1,17 @@
+seed 1: [('fidelity', 0.748, 'alpha=0.5 C=1'), ('fidelity bagged x25', 0.749, 'alpha=0.5 C=1'), ('projected', 0.725, 'alpha=0.25 g=0.25 C=0.1'), ('projected bagged x25', 0.717, 'alpha=0.25 g=0.25 C=0.1')]
+seed 0: [('fidelity', 0.738, 'alpha=0.25 C=0.1'), ('fidelity bagged x25', 0.731, 'alpha=0.25 C=0.1'), ('projected', 0.744, 'alpha=0.5 g=0.5 C=1'), ('projected bagged x25', 0.75, 'alpha=0.5 g=0.5 C=1')]
+seed 2: [('fidelity', 0.747, 'alpha=0.5 C=1'), ('fidelity bagged x25', 0.739, 'alpha=0.5 C=1'), ('projected', 0.721, 'alpha=0.25 g=0.25 C=0.1'), ('projected bagged x25', 0.706, 'alpha=0.25 g=0.25 C=0.1')]
+seed 3: [('fidelity', 0.735, 'alpha=0.5 C=0.1'), ('fidelity bagged x25', 0.721, 'alpha=0.5 C=0.1'), ('projected', 0.724, 'alpha=0.25 g=0.25 C=0.1'), ('projected bagged x25', 0.713, 'alpha=0.25 g=0.25 C=0.1')]
+seed 4: [('fidelity', 0.741, 'alpha=0.5 C=0.1'), ('fidelity bagged x25', 0.725, 'alpha=0.5 C=0.1'), ('projected', 0.728, 'alpha=0.25 g=0.25 C=0.1'), ('projected bagged x25', 0.719, 'alpha=0.25 g=0.25 C=0.1')]
+seed 5: [('fidelity', 0.744, 'alpha=0.5 C=0.1'), ('fidelity bagged x25', 0.731, 'alpha=0.5 C=0.1'), ('projected', 0.727, 'alpha=0.25 g=0.25 C=0.1'), ('projected bagged x25', 0.714, 'alpha=0.25 g=0.25 C=0.1')]
+seed 6: [('fidelity', 0.725, 'alpha=0.25 C=0.1'), ('fidelity bagged x25', 0.722, 'alpha=0.25 C=0.1'), ('projected', 0.724, 'alpha=0.25 g=0.25 C=0.1'), ('projected bagged x25', 0.714, 'alpha=0.25 g=0.25 C=0.1')]
+seed 7: [('fidelity', 0.727, 'alpha=0.25 C=0.1'), ('fidelity bagged x25', 0.724, 'alpha=0.25 C=0.1'), ('projected', 0.727, 'alpha=0.25 g=0.25 C=0.1'), ('projected bagged x25', 0.716, 'alpha=0.25 g=0.25 C=0.1')]
+seed 9: [('fidelity', 0.733, 'alpha=0.25 C=0.1'), ('fidelity bagged x25', 0.731, 'alpha=0.25 C=0.1'), ('projected', 0.728, 'alpha=0.25 g=0.25 C=0.1'), ('projected bagged x25', 0.721, 'alpha=0.25 g=0.25 C=0.1')]
+seed 8: [('fidelity', 0.761, 'alpha=0.25 C=10'), ('fidelity bagged x25', 0.76, 'alpha=0.25 C=10'), ('projected', 0.715, 'alpha=0.5 g=0.5 C=0.1'), ('projected bagged x25', 0.701, 'alpha=0.5 g=0.5 C=0.1')]
+                                          ap           auc        caught50        caught100       
+                                        mean    std   mean    std     mean    std      mean    std
+model                                                                                             
+Knights RYRZ+CX, fidelity              0.740  0.011  0.960  0.009     41.1  0.316      43.1  0.994
+Knights RYRZ+CX, fidelity bagged x25   0.733  0.013  0.959  0.009     41.1  0.316      42.8  1.135
+Knights RYRZ+CX, projected             0.726  0.007  0.962  0.003     40.5  0.707      43.0  0.471
+Knights RYRZ+CX, projected bagged x25  0.717  0.013  0.961  0.004     40.0  0.000      42.7  0.823

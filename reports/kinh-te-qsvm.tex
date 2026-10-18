@@ -1,0 +1,292 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\definecolor{boxfill}{HTML}{F3F6FB}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.12}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\f}[1]{\texttt{\detokenize{#1}}}
+
+\title{Bối cảnh kinh tế và đánh giá kinh tế của QSVM\\[2pt]
+\large phát hiện gian lận thanh toán thẻ}
+\date{18 tháng 10 năm 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\colorbox{boxfill}{\parbox{0.92\textwidth}{\small
+\textbf{Cách đọc nguồn.} Mỗi số liệu ghi nguồn, ngày công bố và loại nguồn:
+\textbf{[G]} gốc (trang hoặc văn bản của chính cơ quan phát hành);
+\textbf{[TT]} thứ cấp (báo chí hoặc cơ sở dữ liệu pháp luật đưa lại phát ngôn, văn bản của cơ quan nhà nước).
+Số liệu không xác minh được không được dùng. Các giả định do nhóm đặt ra được ghi rõ là giả định.
+Đánh giá mô hình dùng tập phát triển (\f{valid.csv}), tính lý tưởng; tập kiểm tra chưa được dùng.}}
+\end{center}
+
+\section{Kết luận chính}
+
+\begin{enumerate}
+\item Gian lận thẻ là tổn thất lớn và tập trung ở giao dịch không xuất trình thẻ (trực tuyến):
+  83\% giá trị gian lận thẻ tại EU/EEA năm 2024~\cite{ebaecb2025}. Ở Việt Nam, thanh toán
+  không dùng tiền mặt tăng nhanh (năm 2025: $+42{,}21\%$ số lượng)~\cite{vne-tt2025} và các biện pháp chống gian lận
+  được siết bằng văn bản pháp luật từ 2024.
+\item Trên dữ liệu ULB, \textbf{QSVM có giá trị phát hiện ngang các mô hình cổ điển tốt nhất}:
+  với 100 cảnh báo, mọi mô hình chặn được khoảng 63,4\% tổng số tiền gian lận của tập phát triển.
+\item \textbf{QSVM chưa có lợi thế kinh tế.} Theo bảng giá công khai, chấm một giao dịch trên phần cứng
+  lượng tử thương mại tốn từ 2,21 đến 18,72~USD (3 mạch, 1.024--4.096 shot, Rigetti/IQM qua Amazon Braket),
+  trong khi mô hình cổ điển gần như không tốn chi phí. Chấm mọi giao dịch bằng lượng tử lỗ ở mọi kịch bản hợp lý.
+\item Kịch bản khả dĩ duy nhất hiện nay là \textbf{chấm lại một danh sách ngắn} đã được mô hình cổ điển lọc,
+  trong quy trình chịu được độ trễ (kiểm duyệt đơn trước giao hàng). Kịch bản này chỉ có lời nếu QSVM
+  chặn thêm được số tiền lớn hơn chi phí phần cứng; dữ liệu hiện tại chưa chứng minh điều đó.
+\end{enumerate}
+
+\section{Bối cảnh thế giới}
+
+\begin{table}[H]
+\centering\small
+\caption{Quy mô gian lận thẻ và chi phí gian lận.}
+\begin{tabularx}{\textwidth}{lL}
+\toprule
+Chỉ số & Số liệu và nguồn \\
+\midrule
+Tổn thất gian lận thẻ toàn cầu & 33,41 tỷ USD năm 2024, giảm 1,2\% so với 33,83 tỷ USD năm 2023~\cite{nilson1298} [G] \\
+Gian lận thanh toán EU/EEA & 4,2 tỷ EUR năm 2024, tăng 17\%~\cite{ebaecb2025} [G] \\
+Gian lận thẻ EU/EEA & 1,3 tỷ EUR, tỷ lệ gian lận 0,033\% giá trị~\cite{ebaecb2025} [G] \\
+Phần giao dịch từ xa & Khoảng 83\% gian lận thẻ, trong khi chỉ chiếm khoảng 28\% giá trị giao dịch thẻ;
+  tỷ lệ gian lận theo giá trị ở giao dịch từ xa (0,091\%) cao gấp 13 lần giao dịch trực tiếp (0,007\%)~\cite{ebaecb2025} [G] \\
+Anh: tổn thất thẻ & 594,9 triệu GBP năm 2025; giao dịch không xuất trình thẻ 423,5 triệu GBP;
+  gian lận thẻ đã chặn được 1.333,3 triệu GBP~\cite{ukfinance2026} [G] \\
+Chi phí của merchant & Mỗi 1 USD gian lận, merchant thương mại điện tử và bán lẻ Mỹ chịu tổng chi phí trung bình
+  4,61 USD (Canada: 4,52 USD); 41\% merchant Bắc Mỹ vẫn dựa vào quy trình thủ công~\cite{lexis2025} [G] \\
+Kiểm duyệt đơn & Merchant sàng lọc tự động 52\% đơn và thủ công 23\% đơn; khoảng 19\% đơn kiểm duyệt
+  thủ công bị từ chối; tỷ lệ gian lận theo đơn 3,0\%; khảo sát 1.082 merchant ở 38 nước~\cite{mrc2025} [G] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Hai điểm liên quan trực tiếp tới bài toán: gian lận tập trung ở kênh trực tuyến, và kiểm duyệt thủ công vẫn là
+một phần đáng kể của quy trình merchant. Vì vậy số gian lận bắt được trong một số cảnh báo giới hạn
+là chỉ số có ý nghĩa kinh tế hơn độ chính xác tổng thể.
+
+\section{Bối cảnh Việt Nam}
+
+\begin{table}[H]
+\centering\small
+\caption{Thanh toán, gian lận và quy định tại Việt Nam.}
+\begin{tabularx}{\textwidth}{lL}
+\toprule
+Chỉ số & Số liệu và nguồn \\
+\midrule
+Thẻ ngân hàng & Trên 164 triệu thẻ đang lưu hành cuối 2025, tăng 5,32\%; tài khoản thanh toán cá nhân vượt 232 triệu
+  (số liệu NHNN)~\cite{mekong2026} [TT] \\
+Thanh toán không tiền mặt & Năm 2025 tăng 42,21\% về số lượng và 22,65\% về giá trị; qua Internet tăng 53,95\% và 35,75\%;
+  qua QR tăng 50,94\% và 124,06\% (số liệu NHNN)~\cite{vne-tt2025} [TT] \\
+Cảnh báo của NAPAS & Năm 2025 gửi hơn 3,4 triệu lượt cảnh báo giao dịch đáng ngờ~\cite{napas2026} [TT] \\
+Hệ thống SIMO của NHNN & Tính đến 12/4/2026: hơn 3,7 triệu lượt khách hàng nhận cảnh báo; trên 1,2 triệu lượt tạm dừng
+  hoặc hủy giao dịch, khoảng 4.170 tỷ đồng~\cite{thanhtra2026} [TT] \\
+Lừa đảo trực tuyến 2024 & Bộ Công an (Cục A05): hơn 12.000 tỷ đồng thiệt hại, hơn 6.000 vụ~\cite{laocai2025} [TT].
+  Khảo sát của Hiệp hội An ninh mạng quốc gia ước tính 18.900 tỷ đồng, cứ 220 người dùng có 1 nạn nhân~\cite{lsvn2024} [TT].
+  Hai con số dùng phương pháp khác nhau (vụ việc ghi nhận và ngoại suy khảo sát), không so sánh trực tiếp. \\
+Lừa đảo trực tuyến 2025 & 11 tháng: ước tính trên 6.000 tỷ đồng (Bộ Công an); tỷ lệ nạn nhân trong khảo sát 0,18\%
+  (năm 2024: 0,45\%); chỉ 32,12\% nạn nhân báo cơ quan chức năng~\cite{vnn2026} [TT] \\
+Gian lận thẻ & Theo Visa, đến hết quý II/2025, 93\% gian lận ở chiều phát hành thẻ của Việt Nam đến từ thanh toán thẻ
+  trực tuyến~\cite{visa2025} [TT] \\
+Thương mại điện tử & Quy mô khoảng 31 tỷ USD năm 2025, tăng 25,5\%, khoảng 10\% tổng mức bán lẻ (ước tính của Bộ Công Thương)~\cite{moit2025} [G] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Khung pháp lý.}
+\begin{itemize}
+\item Quyết định 2345/QĐ-NHNN ngày 18/12/2023, hiệu lực 01/7/2024: xác thực sinh trắc học với giao dịch chuyển tiền
+  trên 10 triệu đồng hoặc tổng giao dịch trong ngày trên 20 triệu đồng~\cite{qd2345} [TT].
+\item Thông tư 17/2024/TT-NHNN (mở và sử dụng tài khoản thanh toán), ban hành 28/6/2024, hiệu lực 01/7/2024~\cite{tt17} [TT].
+\item Thông tư 18/2024/TT-NHNN (hoạt động thẻ ngân hàng), hiệu lực 01/7/2024; sửa đổi bởi Thông tư 45/2025/TT-NHNN,
+  hiệu lực 05/01/2026~\cite{tt18} [TT].
+\item Thông tư 77/2025/TT-NHNN sửa đổi Thông tư 50/2024/TT-NHNN về an toàn dịch vụ ngân hàng trực tuyến, hiệu lực
+  01/3/2026~\cite{tt77} [G].
+\end{itemize}
+
+\paragraph{Khoảng trống dữ liệu.} Không tìm thấy số liệu chính thức, công khai về tỷ lệ hoặc giá trị gian lận thẻ
+của Việt Nam, cũng như chi phí kiểm duyệt đơn của merchant Việt Nam. Tỷ lệ thanh toán khi nhận hàng (COD) có các
+con số mâu thuẫn và cũ (trên 80\% theo một nguồn năm 2022; 67\% theo một nguồn năm 2024), nên không dùng.
+Vì vậy phần đánh giá dưới đây không quy đổi sang tiền Việt Nam.
+
+\section{Dữ liệu và giới hạn suy rộng}
+
+Bộ ULB gồm giao dịch của chủ thẻ châu Âu trong hai ngày tháng 9/2013, 492 gian lận trên 284.807 giao dịch~\cite{kaggle,dalpozzolo2015}.
+Mô tả gốc không ghi đơn vị tiền tệ của cột \f{Amount}; báo cáo này giữ nguyên đơn vị của bộ dữ liệu
+(viết là ``đơn vị'') và không quy đổi. Tập phát triển có 56.957 giao dịch, 57 gian lận, tổng giá trị gian lận
+12.231,09 đơn vị (trung bình 214,58; trung vị 39,45; lớn nhất 2.125,87).
+Kết quả không suy trực tiếp ra thị trường Việt Nam năm 2026.
+
+\section{Đánh giá kinh tế các mô hình}
+
+\paragraph{Chỉ số (đặt trước khi chạy).} Với ngân sách $N$ cảnh báo:
+số tiền chặn được $= \sum$ \f{Amount} của các giao dịch gian lận trong $N$ giao dịch có điểm cao nhất;
+tỷ lệ $=$ số tiền chặn được / tổng tiền gian lận; lợi ích ròng $=$ số tiền chặn được $- N\cdot c$,
+với $c$ là chi phí kiểm duyệt một cảnh báo. $c$ là \emph{giả định}, vì không có số liệu chính thức cho bối cảnh này.
+
+\paragraph{Thiết lập.} Như báo cáo lượng tử: 360 gian lận + 2.160 hợp lệ của train, siêu tham số chọn bằng
+kiểm định tiến theo thời gian; QSVM là thiết kế đã khóa (trọng số $w^2$, tổ hợp 25, lý tưởng). Từ ngày 18/10/2026
+mọi mô hình chọn siêu tham số theo quy tắc một sai số chuẩn (khóa v3, xem báo cáo quy trình); bảng chính dùng quy tắc
+này, 5 seed (0--4). Số liệu theo quy tắc cũ (v2, 10 seed) giữ ở bảng sau để đối chiếu.
+
+\begin{table}[H]
+\centering\small
+\caption{Số tiền gian lận chặn được trên toàn bộ valid, quy tắc v3 (trung bình 5 seed; tổng tiền gian lận 12.231 đơn vị).}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{$N = 50$} & \multicolumn{2}{c}{$N = 100$} & \multicolumn{2}{c}{$N = 200$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Mô hình & Số tiền & Số vụ & Số tiền & Số vụ & Số tiền & Số vụ \\
+\midrule
+QSVM (chốt) & 7.755 & 41,6 & 7.757 & 44,0 & 7.758 & 44,4 \\
+Random forest & 7.431 & 41,8 & 7.759 & 45,4 & 7.761 & 46,0 \\
+Logistic & 7.558 & 41,2 & 7.744 & 43,6 & 7.761 & 44,2 \\
+SVM-RBF & 7.755 & 41,8 & 7.757 & 44,0 & 7.757 & 44,0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Như trên, quy tắc chọn cũ (v2, điểm tốt nhất), trung bình 10 seed.}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{$N = 50$} & \multicolumn{2}{c}{$N = 100$} & \multicolumn{2}{c}{$N = 200$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Mô hình & Số tiền & Số vụ & Số tiền & Số vụ & Số tiền & Số vụ \\
+\midrule
+QSVM (chốt) & 7.679 & 40,4 & 7.752 & 44,4 & 7.830 & 45,5 \\
+Random forest & 7.431 & 41,0 & 7.759 & 45,3 & 7.833 & 46,1 \\
+Logistic & 7.382 & 40,2 & 7.745 & 43,9 & 7.777 & 44,9 \\
+SVM-RBF & 7.093 & 38,9 & 7.678 & 43,7 & 7.757 & 44,1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item Với 100 cảnh báo, cả bốn mô hình chặn khoảng 63,4\% tổng tiền gian lận; chênh lệch dưới 15 đơn vị.
+  Khoảng 37\% số tiền nằm ở các giao dịch gian lận mà không mô hình nào xếp lên cao.
+\item Với 50 cảnh báo, QSVM chặn nhiều hơn random forest 324 đơn vị (khoảng 4\%) ở cả 5/5 seed theo quy tắc v3
+  (theo quy tắc cũ: 9/10 seed). Random forest bắt nhiều vụ hơn một chút (41,8 so với 41,6), nên khác biệt đến từ
+  khoảng \emph{một} giao dịch gian lận giá trị lớn được QSVM xếp vào top 50. Với quy tắc v3, SVM-RBF cổ điển cũng
+  đạt đúng mức này (7.755), nên lợi thế ở $N = 50$ là của \emph{họ phương pháp kernel} so với random forest, không
+  riêng của kernel lượng tử. Khác biệt mong manh, cần kiểm lại trên tập kiểm tra.
+\item Lợi ích ròng ở $N = 100$ với $c = 0, 5, 20$ đơn vị: QSVM 7.757; 7.257; 5.757. Random forest: 7.759; 7.259; 5.759.
+  Hai mô hình như nhau về mặt kinh tế ở ngân sách này.
+\end{itemize}
+
+\section{Chi phí phần cứng lượng tử và hòa vốn}
+
+Mỗi giao dịch cần 3 mạch. Theo bảng giá Amazon Braket (truy cập 18/10/2026)~\cite{braket}: 0,30~USD mỗi task
+cộng giá mỗi shot.
+
+\begin{table}[H]
+\centering\small
+\caption{Chi phí chấm một giao dịch (3 mạch), tính từ bảng giá công khai.}
+\begin{tabular}{lccc}
+\toprule
+Thiết bị & Giá mỗi shot (USD) & 4.096 shot & 1.024 shot \\
+\midrule
+Rigetti Cepheus & 0,000425 & 6,12 USD & 2,21 USD \\
+IQM Garnet & 0,00145 & 18,72 USD & 5,35 USD \\
+IQM Emerald & 0,00160 & 20,56 USD & 5,82 USD \\
+IonQ Forte & 0,08 & 983,94 USD & 246,66 USD \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+IBM Quantum tính 96~USD mỗi phút (pay-as-you-go)~\cite{ibmprice}; chi phí theo giao dịch phụ thuộc thời gian chạy thực tế,
+chưa đo. Quantum Inspire (chip Tuna-17 dùng trong dự án) miễn phí nhưng chỉ cho mục đích phi thương mại~\cite{qiterms},
+nên không dùng được làm cơ sở chi phí cho triển khai thật.
+
+\paragraph{Chấm mọi giao dịch: không hòa vốn.} Trong tập phát triển, tổng tiền gian lận khoảng 215 đơn vị trên mỗi
+1.000 giao dịch. Chấm 1.000 giao dịch bằng lượng tử tốn ít nhất 2.210~USD (Rigetti, 1.024 shot). Chi phí phần cứng lớn hơn
+toàn bộ giá trị gian lận cần chặn khoảng mười lần (nếu một đơn vị \f{Amount} có giá trị tương đương một USD, điều bộ dữ
+liệu không xác nhận), kể cả khi QSVM bắt được 100\% gian lận. Kết luận không đổi với mọi mức giá trong bảng.
+
+\paragraph{Chấm lại danh sách ngắn: điều kiện hòa vốn.} Mô hình cổ điển lọc trước $K$ giao dịch nghi ngờ nhất; QSVM chỉ
+chấm lại $K$ giao dịch đó. Với chi phí $p$ mỗi giao dịch, chi phí lượng tử là $K p$. Điều kiện hòa vốn:
+\[
+\Delta A \;\geq\; K \cdot p,
+\]
+trong đó $\Delta A$ là số tiền gian lận \emph{thêm} mà QSVM chặn được so với mô hình cổ điển trên cùng ngân sách kiểm duyệt.
+Ví dụ, với $K = 200$ và $p = 2{,}21$~USD: cần $\Delta A \geq 442$~USD trên mỗi lượt chấm. Trên tập phát triển, mức
+chênh tốt nhất quan sát được là khoảng 324 đơn vị ở $N = 50$ so với random forest, từ khoảng một giao dịch; so với
+SVM-RBF cổ điển, mức chênh bằng 0 (quy tắc v3). Vì vậy chưa có căn cứ để khẳng định điều kiện này đạt được.
+
+\paragraph{Độ trễ.} Duyệt thẻ thời gian thực cần quyết định trong thời gian rất ngắn; chấm trên chip qua hàng đợi đám mây
+mất khoảng 15 giây tới 1 phút mỗi giao dịch, chưa kể thời gian chờ hàng đợi (đo trong dự án: 3--12 mạch
+mỗi phút trên Tuna-17, 3 mạch mỗi giao dịch). Chỉ quy trình
+chịu độ trễ, như kiểm duyệt đơn trước giao hàng, là khả thi về vận hành.
+
+\section{Kết luận}
+
+Với kết quả hiện tại, câu đúng là: \emph{QSVM trên phần cứng đạt giá trị phát hiện ngang mô hình cổ điển tốt nhất; ở chi phí
+phần cứng hiện tại, chấm bằng lượng tử chưa hòa vốn; kịch bản chấm lại danh sách ngắn chỉ hòa vốn khi số tiền gian lận
+chặn thêm vượt chi phí phần cứng, điều chưa được chứng minh.} Giá trị của dự án nằm ở thực nghiệm phần cứng và so sánh
+có kiểm soát; phần kinh tế cho thấy ngưỡng cần đạt để lượng tử có ý nghĩa kinh tế.
+
+\begin{thebibliography}{99}\small
+\bibitem{nilson1298} The Nilson Report, Issue 1298 (12/2025). \url{https://nilsonreport.com/newsletters/1298/}
+\bibitem{ebaecb2025} EBA và ECB, 2025 Report on Payment Fraud (EBA/REP/2025/40), 15/12/2025.
+  \url{https://www.ecb.europa.eu/press/intro/publications/pdf/ecb.ebaecb202512.en.pdf}
+\bibitem{ukfinance2026} UK Finance, Annual Fraud Report 2026 (số liệu 2025), 06/2026.
+  \url{https://www.ukfinance.org.uk/policy-and-guidance/reports/annual-fraud-report-2026}
+\bibitem{lexis2025} LexisNexis Risk Solutions, True Cost of Fraud -- Ecommerce and Retail, thông cáo 02/4/2025.
+  \url{https://risk.lexisnexis.com/global/en/about-us/press-room/press-release/20250402-tcof-ecommerce-and-retail}
+\bibitem{mrc2025} MRC và Visa Acceptance Solutions, 2025 Global eCommerce Payments \& Fraud Report.
+  \url{https://www.visaacceptance.com/content/dam/documents/campaign/fraud-report/global-fraud-report-2025.pdf}
+\bibitem{mekong2026} Mekong ASEAN, 02/02/2026 (số liệu NHNN).
+  \url{https://mekongasean.vn/den-cuoi-nam-2025-ca-nuoc-co-tren-232-trieu-tai-khoan-thanh-toan-51536.html}
+\bibitem{vne-tt2025} VnEconomy, ``Giá trị thanh toán không dùng tiền mặt năm 2025 gấp khoảng 28 lần GDP'', 02/02/2026.
+  \url{https://vneconomy.vn/gia-tri-thanh-toan-khong-dung-tien-mat-nam-2025-gap-khoang-28-lan-gdp.htm}
+\bibitem{napas2026} Thị trường Tài chính Tiền tệ, 21/01/2026.
+  \url{https://thitruongtaichinhtiente.vn/napas-to-chuc-hoi-nghi-trien-khai-nhiem-vu-2026-77295.html}
+\bibitem{thanhtra2026} Thanh Tra, 14/04/2026 (phát biểu của Phó Vụ trưởng Vụ Thanh toán, NHNN).
+  \url{https://thanhtra.com.vn/tai-chinh-701717FFD/ngan-hang-nha-nuoc-chan-4170-ty-dong-giao-dich-nghi-gian-lan-7632e8b80.html}
+\bibitem{laocai2025} Báo Lào Cai, 27/06/2025 (phát biểu của Cục A05, Bộ Công an).
+  \url{https://baolaocai.vn/lua-dao-mang-hinh-thanh-lang-nghe-gay-thiet-hai-12000-ty-dong-post404185.html}
+\bibitem{lsvn2024} Luật sư Việt Nam, 17/12/2024 (khảo sát của Hiệp hội An ninh mạng quốc gia).
+  \url{https://lsvn.vn/tong-thiet-hai-do-lua-dao-truc-tuyen-gay-ra-trong-nam-2024-uoc-tinh-len-toi-18-900-ti-dong-a151421.html}
+\bibitem{vnn2026} VietnamNet, 07/01/2026.
+  \url{https://vietnamnet.vn/chi-32-12-nan-nhan-bi-lua-dao-truc-tuyen-co-bao-co-quan-chuc-nang-2479618.html}
+\bibitem{visa2025} Thị trường Tài chính Tiền tệ, 28/11/2025 (Hiệp hội Ngân hàng Việt Nam và Visa).
+  \url{https://thitruongtaichinhtiente.vn/hiep-hoi-ngan-hang-viet-nam-va-visa-chia-se-cac-xu-huong-gian-lan-thanh-toan-moi-nhat-74115.html}
+\bibitem{moit2025} Bộ Công Thương, 24/12/2025.
+  \url{https://moit.gov.vn/tin-tuc/cuc-thuong-mai-dien-tu-va-kinh-te-so-tong-ket-cong-tac-nam-2025-va-trien-khai-nhiem-vu-nam-2026.html}
+\bibitem{qd2345} LuatVietnam, 27/12/2023 (về Quyết định 2345/QĐ-NHNN).
+  \url{https://luatvietnam.vn/tin-van-ban-moi/tu-2024-chuyen-khoan-tren-10-trieu-dong-phai-xac-thuc-sinh-trac-hoc-186-96491-article.html}
+\bibitem{tt17} Thông tư 17/2024/TT-NHNN.
+  \url{https://hoatieu.vn/phap-luat/thong-tu-17-2024-tt-nhnn-quy-dinh-viec-mo-su-dung-tai-khoan-thanh-toan-225640}
+\bibitem{tt18} Văn bản hợp nhất 30/VBHN-NHNN (Thông tư 18/2024 và 45/2025).
+  \url{https://luatvietnam.vn/tai-chinh/van-ban-hop-nhat-30-vbhn-nhnn-2025-quy-dinh-hoat-dong-the-ngan-hang-422842-d5.html}
+\bibitem{tt77} NHNN, thông cáo báo chí về Thông tư 77/2025/TT-NHNN.
+  \url{https://www.sbv.gov.vn/documents/20117/4269594/thong_cao_bao_chi_tt_50_v1_b6e0_0501.signed-1.pdf.pdf/05f4b2d5-310b-3594-e034-d9627a093cef}
+\bibitem{kaggle} Machine Learning Group -- ULB, Credit Card Fraud Detection (Kaggle). Giấy phép: ODbL (cơ sở dữ liệu), DbCL (nội dung).
+  \url{https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud}
+\bibitem{dalpozzolo2015} A. Dal Pozzolo, O. Caelen, R. A. Johnson, G. Bontempi. Calibrating probability with undersampling
+  for unbalanced classification. 2015 IEEE SSCI, tr. 159--166. DOI: 10.1109/SSCI.2015.33.
+\bibitem{braket} Amazon Braket Pricing, truy cập 18/10/2026. \url{https://aws.amazon.com/braket/pricing/}
+\bibitem{ibmprice} IBM Quantum Pricing, truy cập 18/10/2026. \url{https://www.ibm.com/quantum/pricing}
+\bibitem{qiterms} Quantum Inspire, General Conditions of Use, 06/02/2025. \url{https://www.quantum-inspire.com/terms-and-conditions}
+\end{thebibliography}
+
+\end{document}

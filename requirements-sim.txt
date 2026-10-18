@@ -1,0 +1,10 @@
+# venv-quafu (Python 3.12): simulation, classical models, Quafu SQCLab submission
+numpy==1.26.4
+pandas==3.0.6
+scipy==1.17.1
+scikit-learn==1.9.1
+joblib==1.6.0
+matplotlib==3.11.2
+pyquafu==0.4.5
+quarkstudio==7.3.9
+quarkcircuit==0.5.13

@@ -1,0 +1,329 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{arrows.meta,positioning}
+
+\definecolor{seriesA}{HTML}{2A78D6}
+\definecolor{seriesB}{HTML}{EB6834}
+\definecolor{ink}{HTML}{0B0B0B}
+\definecolor{inkmuted}{HTML}{52514E}
+\definecolor{rule}{HTML}{D9D8D3}
+\definecolor{boxfill}{HTML}{F3F6FB}
+
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.1}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\f}[1]{\texttt{\detokenize{#1}}}
+
+\title{Báo cáo tiền xử lý dữ liệu}
+
+\begin{document}
+\maketitle
+
+\section{Dataset}
+
+Bộ dữ liệu là Credit Card Fraud Detection (\url{https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud}). 
+Mỗi dòng là một giao dịch thẻ trong khoảng 48 giờ, gồm 31 cột: 
+\f{Time} (số giây tính từ giao dịch đầu tiên), \
+28 thành phần \f{V1}--\f{V28} đã được bên công bố biến đổi bằng PCA, 
+\f{Amount} và nhãn \f{Class} (0: hợp lệ, 1: gian lận).
+
+Mỗi dòng được gán thêm một mã \f{record_id} từ 1 đến 284.807 theo thứ tự file gốc;
+Mã này dùng để truy vết và không được dùng làm đặc trưng. 
+Bảng~\ref{tab:quality} tóm tắt kết quả kiểm tra.
+
+\begin{table}[ht]
+\centering\small
+\caption{Kiểm tra chất lượng trên toàn bộ file gốc.}
+\label{tab:quality}
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+Kiểm tra & Kết quả \\
+\midrule
+Số dòng, số cột & 284.807 dòng; 31 cột (32 cột sau khi thêm \f{record_id}) \\
+Nhãn & 284.315 hợp lệ, 492 gian lận (0,1727\%); chỉ có giá trị 0 và 1 \\
+Giá trị thiếu, vô hạn & 0 ô thiếu, 0 ô vô hạn \\
+\f{Time} & 0 đến 172.792 giây, không âm \\
+\f{Amount} & 0 đến 25.691,16, không âm \\
+\f{record_id} & Liên tục từ 1, không trùng \\
+Dòng trùng cả 31 cột & 773 nhóm, chứa 1.854 dòng; 1.081 dòng dư, trong đó 19 gian lận \\
+Nhãn mâu thuẫn & 0 nhóm (cùng đặc trưng nhưng khác nhãn) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\section{Các bước tiền xử lý}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  node distance=7mm and 6mm,
+  box/.style={draw=seriesA, fill=boxfill, rounded corners=2pt, align=center,
+              text width=3.05cm, minimum height=1.25cm, font=\footnotesize, text=ink},
+  arr/.style={-{Stealth[length=2mm]}, draw=inkmuted, line width=0.6pt}]
+  \node[box] (a) {File gốc\\284.807 dòng, 31 cột};
+  \node[box, right=of a] (b) {Thêm \texttt{record\_id}\\và kiểm tra chất lượng};
+  \node[box, right=of b] (c) {Chia theo thời gian\\60/20/20};
+  \node[box, right=of c] (d) {Bảng ứng viên\\29 đặc trưng, nhãn, metadata};
+  \node[box, below=of d] (e) {Train subset\\512 và 1.024 dòng, 3 seed};
+  \node[box, left=of e] (g) {Chọn 4 đặc trưng\\ANOVA F};
+  \node[box, left=of g] (h) {Chuẩn hóa\\StandardScaler};
+  \node[box, left=of h] (i) {Mã hóa góc\\$\theta\in[0,\pi]$};
+  \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d);
+  \draw[arr] (d) -- (e); \draw[arr] (e) -- (g); \draw[arr] (g) -- (h); \draw[arr] (h) -- (i);
+\end{tikzpicture}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{table}[ht]
+\centering\small
+\caption{Scripts}
+\label{tab:steps}
+\begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{5.1cm}L@{}}
+\toprule
+Bước & Công việc & Script & Output \\
+\midrule
+1 & Giữ bản gốc, thêm mã dòng, kiểm tra chất lượng & \f{add_record_id.py} & \f{creditcard_with_id.csv} \\
+2 & Chia train/validation/test theo \f{Time} & \f{split_by_time.py} & \f{splits/} \\
+3 & Tách đặc trưng, nhãn, metadata & \f{create_candidate_tables.py} & \f{candidates/} \\
+4 & EDA & \f{explore_train.py} & \f{reports/train_*} \\
+5 & Lấy train subset & \f{create_train_subsets.py} & \f{subsets/pilot_*/} \\
+6 & Chọn 4 đặc trưng & \f{select_features_anova.py} & \f{selected_columns.json} \\
+7 & Chuẩn hóa & \f{scale_features.py} & \f{Z_*.csv}, \f{scaler.joblib} \\
+8 & Mã hóa góc & \f{make_angles.py} & \f{theta_*.csv} \\
+9 & Validation & \f{verify_handoff.py} & \f{reports/} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+\section{Chia tập theo thời gian}
+
+Dữ liệu được sắp theo \f{Time} tăng dần rồi chia với tỷ lệ 60/20/20.
+\\
+\begin{table}[ht]
+\centering\small
+\label{tab:splits}
+\begin{tabularx}{\textwidth}{@{}lRRRRl@{}}
+\toprule
+Tập & Số dòng & Tỷ lệ & Gian lận & Tỷ lệ gian lận & Khoảng \f{Time} (giờ) \\
+\midrule
+Train      & 170.888 & 60,00\% & 360 & 0,2107\% & 0,0 -- 33,4 \\
+Validation & 56.957  & 20,00\% & 57  & 0,1001\% & 33,4 -- 40,3 \\
+Test       & 56.962  & 20,00\% & 75  & 0,1317\% & 40,3 -- 48,0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Candidate features \& EDA}
+
+Từ mỗi tập, tách ra ba bảng: đặc trưng $X$ (29 cột), 
+nhãn $y$ và metadata (\f{record_id}, \f{Time}). 
+Đặc trưng gồm \f{V1}--\f{V28} và \f{log1p_Amount} $=\ln(1+\text{Amount})$. 
+
+  Khai phá dữ liệu trên tập train:
+  \begin{itemize}
+    \item Không có cột hằng hoặc gần hằng; độ lệch chuẩn nhỏ nhất trong 29 cột là 0,307.
+    \item 0,967\% số ô có $|z|>3$ khi chuẩn hóa theo trung bình và độ lệch chuẩn của train.
+    \item 12,23\% số dòng có ít nhất một ô như vậy: 12,06\% ở lớp hợp lệ nhưng 90,56\% ở lớp gian lận.
+  \end{itemize}
+
+\section{Train subset}
+Có 6 subset: hai kích thước (512 và 1.024) nhân ba seed (42, 73, 101),
+ lấy không hoàn lại với tỷ lệ gian lận cố định 25\%.
+
+\begin{table}[ht]
+\centering\small
+\caption{Cấu trúc train subset.}
+\label{tab:subsets}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Kích thước & Gian lận & Hợp lệ & Tỷ lệ gian lận & Seed \\
+\midrule
+512   & 128 & 384 & 25\% & 42, 73, 101 \\
+1.024 & 256 & 768 & 25\% & 42, 73, 101 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Với cùng một seed, subset 512 là tập con của subset 1.024. Giữa các seed, các subset 
+không độc lập. Validation không bị lấy mẫu.
+
+\section{Chọn features bằng ANOVA F}
+
+Thử nghiệm trên mạch lượng tử 4 qubit trước, sẽ cần 4 features. 
+Thống kê ANOVA F đo mức khác biệt trung bình giữa hai
+lớp so với độ phân tán trong từng lớp; bốn đặc trưng có F cao nhất được chọn. 
+Bộ chọn được ước lượng riêng trên từng subset (\f{SelectKBest(f_classif, k=4)}, scikit-learn 1.9.1), và thứ tự qubit theo F giảm dần.
+
+\begin{table}[ht]
+\centering\small
+\label{tab:anova}
+\begin{tabularx}{\textwidth}{@{}llRRl@{}}
+\toprule
+Subset & Đặc trưng chọn  \\
+\midrule
+512, seed 42    & V14, V12, V11, V4 \\
+512, seed 73    & V14, V12, V11, V4  \\
+512, seed 101   & V14, V12, V11, V10 \\
+1.024, seed 42  & V14, V12, V11, V4  \\
+1.024, seed 73  & V14, V12, V11, V4  \\
+1.024, seed 101 & V14, V12, V11, V4  \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Chuẩn hóa}
+
+4 features được chuẩn hóa bằng \f{StandardScaler}: $z=(x-\mu)/\sigma$, với $\mu$ và $\sigma$ tính trên train subset. Cùng $\mu$, $\sigma$ đó được áp lên toàn bộ validation. 
+
+
+\begin{table}[ht]
+\centering\small
+\caption{Validation sau khi chuẩn hóa bằng tham số của train subset.}
+\label{tab:scaler}
+\begin{tabularx}{\textwidth}{@{}lRRR@{}}
+\toprule
+Subset & Trung bình lệch nhiều nhất & Độ lệch chuẩn (nhỏ nhất -- lớn nhất) & $|z|$ lớn nhất \\
+\midrule
+512, seed 42    & 0,618 & 0,18 -- 0,51 & 4,0 \\
+512, seed 73    & 0,603 & 0,18 -- 0,53 & 4,1 \\
+512, seed 101   & 0,649 & 0,17 -- 0,38 & 3,4 \\
+1.024, seed 42  & 0,621 & 0,18 -- 0,53 & 4,2 \\
+1.024, seed 73  & 0,615 & 0,18 -- 0,54 & 4,2 \\
+1.024, seed 101 & 0,630 & 0,18 -- 0,54 & 4,3 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Mã hóa góc và clipping}
+\label{sec:angle}
+
+Mỗi giá trị chuẩn hóa được cắt về $[-3,3]$ rồi ánh xạ tuyến tính sang góc quay tính bằng radian:
+\[
+  \theta \;=\; \pi\cdot\frac{\operatorname{clip}(z,-3,3)+3}{6}, \qquad \theta\in[0,\pi].
+\]
+
+\begin{table}[ht]
+\centering\small
+\caption{Tỷ lệ bị cắt ngưỡng. Cột cuối là số dòng validation có ít nhất một ô bị cắt, trên tổng 56.957.}
+\label{tab:clip}
+\begin{tabularx}{\textwidth}{@{}lRRRRR@{}}
+\toprule
+ & \multicolumn{4}{c}{Train subset} & Validation \\
+\cmidrule(lr){2-5}\cmidrule(l){6-6}
+Subset & \% ô & \% dòng & \% dòng hợp lệ & \% dòng gian lận & Số dòng \\
+\midrule
+512, seed 42    & 2,64 & 4,88 & 0,00 & 19,53 & 5  \\
+512, seed 73    & 2,64 & 4,88 & 0,00 & 19,53 & 5  \\
+512, seed 101   & 2,44 & 5,27 & 0,00 & 21,09 & 31 \\
+1.024, seed 42  & 2,56 & 4,49 & 0,00 & 17,97 & 5  \\
+1.024, seed 73  & 2,37 & 4,49 & 0,00 & 17,97 & 5  \\
+1.024, seed 101 & 2,29 & 4,20 & 0,00 & 16,80 & 7  \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+  \item Trên train, cắt ngưỡng chỉ chạm vào lớp gian lận. Không dòng hợp lệ nào bị cắt, 
+  trong khi 17--21\% dòng gian lận bị cắt ở ít nhất một đặc trưng. 
+  Hai giao dịch gian lận khác nhau ở vùng $|z|>3$ nhận cùng một góc; 
+  khác biệt đó sẽ mất ở các bước sau.
+  \item Validation gần như không bị cắt. Chỉ 5--31 dòng bị ảnh hưởng, tất cả là giao dịch hợp lệ.
+\end{itemize}
+
+Góc của validation dồn vào một khoảng hẹp.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar=2pt, bar width=14pt,
+  width=0.78\textwidth, height=5.2cm,
+  ymin=0, ymax=0.62,
+  xmin=0.5, xmax=4.5,
+  xtick={1,2,3,4}, xticklabels={V14,V12,V11,V4},
+  ytick={0,0.2,0.4,0.6},
+  ylabel={Độ lệch chuẩn của góc (rad)},
+  xlabel={Features},
+  axis lines=left, axis line style={draw=inkmuted, line width=0.4pt, -},
+  tick style={draw=inkmuted}, tick align=outside, xtick pos=bottom, ytick pos=left,
+  ymajorgrids, grid style={draw=rule, line width=0.4pt},
+  label style={font=\small, text=ink}, tick label style={font=\small, text=inkmuted},
+  /pgf/number format/use comma,
+  /pgf/number format/fixed, /pgf/number format/precision=2,
+  nodes near coords,
+  every node near coord/.append style={font=\scriptsize, text=ink,
+    /pgf/number format/fixed, /pgf/number format/precision=2, /pgf/number format/fixed zerofill},
+  legend style={draw=none, fill=none, font=\small, text=ink, at={(0.5,1.04)}, anchor=south,
+    legend columns=2, /tikz/every even column/.append style={column sep=10pt}},
+  legend image code/.code={\fill[#1] (0pt,-3pt) rectangle (9pt,4pt);},
+]
+\addplot[fill=seriesA, draw=seriesA, line width=0.2pt] coordinates {(1,0.501) (2,0.493) (3,0.498) (4,0.501)};
+\addplot[fill=seriesB, draw=seriesB, line width=0.2pt] coordinates {(1,0.124) (2,0.094) (3,0.199) (4,0.280)};
+\legend{{Train subset (25\% gian lận)}, {Validation (0{,}1\% gian lận)}}
+\end{axis}
+\end{tikzpicture}
+\label{fig:spread}
+\end{figure}
+
+Nhận xét: Khi các góc gần nhau, trạng thái lượng tử tương ứng cũng gần nhau 
+và giá trị kernel giữa các giao dịch validation tiến sát 1, 
+khiến mô hình khó phân biệt. 
+
+\section{}
+
+\paragraph{Chưa làm}
+\begin{itemize}
+  \item \textbf{Nhánh PCA đối chứng.} Hiện tại mới chỉ rút về 4 chiều bằng ANOVA.
+  \item \textbf{Tập test.} Chưa chuẩn hóa và chưa tạo góc. Khi nhóm mô hình đã khóa cấu hình trên validation, áp bộ chọn đặc trưng, bộ chuẩn hóa và công thức góc đã lưu lên \f{candidates/test_X.csv}; không ước lượng lại tham số.
+\end{itemize}
+
+\paragraph{Notes}
+\begin{itemize}
+  \item Lệch phân bố giữa train subset và validation (25\% so với 0,1\% gian lận) làm góc validation dồn hẹp.
+  \item Cắt ngưỡng làm mất thông tin ở lớp gian lận: 17--21\% giao dịch gian lận của train bị cắt.
+  \item Ba seed không phải ba lần lặp độc lập. Các subset dùng chung phần lớn giao dịch gian lận, nên độ dao động giữa các seed thấp hơn độ bất định thật.
+  \item Ít giao dịch gian lận để đánh giá: validation có 57 và test có 75, nên các chỉ số theo lớp gian lận có khoảng bất định rộng.
+  \item Features khác nhau giữa các subset: subset 512, seed 101 dùng V10 thay cho V4. 
+  \item ANOVA không phát hiện được quan hệ chỉ xuất hiện qua tương tác giữa các features, và được tính trên phân bố có tỷ lệ gian lận cao.
+  \item Feature vector lặp giữa các tập (274 giữa train và validation).
+\end{itemize}
+
+\appendix
+\section{Reproduce}
+
+Python 3.14.5, NumPy 2.5.3, pandas 3.0.6, scikit-learn 1.9.1.
+
+\begin{verbatim}
+python scripts/add_record_id.py
+python scripts/split_by_time.py
+python scripts/create_candidate_tables.py
+python scripts/explore_train.py
+python scripts/create_train_subsets.py
+python scripts/select_features_anova.py
+python scripts/scale_features.py
+python scripts/make_angles.py
+python scripts/verify_handoff.py --report
+\end{verbatim}
+
+\end{document}

@@ -1,0 +1,72 @@
+{
+  "protocol_version": "initial-2026-10-06",
+  "status": "benchmark_draft_pending_economic_validation_not_training_implementation",
+  "economic_context": {
+    "priority_document": "docs/04-bai-toan-kinh-te.md",
+    "qsvm_rationale_document": "docs/06-luan-cu-qsvm-va-gia-tri-kinh-te.md",
+    "customer_and_cost_parameters_validated": false,
+    "alert_fractions_are_benchmark_scenarios_not_customer_capacity": true,
+    "economic_replay_and_probability_calibration_implemented": false
+  },
+  "data": {
+    "name": "ULB_Worldline",
+    "path": "data/mlg-ulb/creditcard.csv",
+    "source_url": "https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud",
+    "reference_rows_from_proposal": 284807,
+    "reference_fraud_rows_from_proposal": 492,
+    "reference_counts_verified_on_download": false,
+    "license_verified": false,
+    "target": "Class",
+    "time_column": "Time",
+    "split": {"strategy": "chronological_keep_equal_time_together", "train": 0.6, "validation": 0.2, "test": 0.2},
+    "min_positive_rows_for_non_exploratory_reporting": 30
+  },
+  "features": {
+    "candidate_count": 29,
+    "exclude": ["Time", "Class", "row_id"],
+    "amount_transform": "log1p_require_nonnegative",
+    "selector": "ANOVA_F_fit_on_each_sampled_train",
+    "selected_count": 4,
+    "scaler": "StandardScaler_fit_on_each_sampled_train",
+    "standardized_clip": [-3.0, 3.0],
+    "angle_mapping": "pi * (clip(z, -3, 3) + 3) / 6"
+  },
+  "sampling": {"seeds": [42, 73, 101], "train_sizes": [512, 1024], "fraud_fraction": 0.25, "replacement": false, "skip_if_class_insufficient": true},
+  "matched_comparison": {
+    "class_weight": "balanced",
+    "svm_C": [0.1, 1.0, 10.0],
+    "rbf_gamma": [0.1, 1.0, 10.0],
+    "quantum_configs": [
+      {"map": "Z", "qubits": 4, "reps": 1, "alpha": 2.0, "entanglement": "none"},
+      {"map": "ZZ", "qubits": 4, "reps": 1, "alpha": 2.0, "entanglement": "linear"},
+      {"map": "ZZ", "qubits": 4, "reps": 2, "alpha": 2.0, "entanglement": "linear"}
+    ],
+    "selection": ["validation_recall_at_primary_budget", "validation_AP", "lower_inference_seconds"],
+    "Z_equivalent_classical_kernel_required": true
+  },
+  "full_feature_baselines": ["LogisticRegression", "HistGradientBoostingClassifier"],
+  "evaluation": {
+    "primary_alert_fraction": 0.005,
+    "additional_alert_fractions": [0.001, 0.01],
+    "k_rule": "max(1, floor(N * fraction))",
+    "tie_breaking": "label_independent_fixed_random_key_from_original_row_id",
+    "tie_seed": 2026,
+    "average_precision_definition": "sklearn.metrics.average_precision_score",
+    "test_used_for_selection": false,
+    "natural_prevalence_on_validation_and_test": true,
+    "screening_delta_recall_percentage_points": 5.0,
+    "screening_split": "validation_only_before_test_unlock",
+    "screening_requires_positive_delta_seeds": 2,
+    "screening_is_statistical_proof": false
+  },
+  "resources": {
+    "backend": "exact_statevector_simulator",
+    "kernel_method": "cached_states_blocked_inner_products",
+    "block_rows": 256,
+    "max_managed_kernel_memory_mib": 1024,
+    "max_train_plus_validation_kernel_minutes_per_config": 30,
+    "shot_count_for_budget_estimate_only": 1024,
+    "evaluation_rows_for_budget_estimate_only": 57000
+  },
+  "deferred": ["IEEE_CIS", "8_qubit_fraud_experiments", "hardware_QPU", "noise_studies", "two_stage_reranking", "XGBoost"]
+}

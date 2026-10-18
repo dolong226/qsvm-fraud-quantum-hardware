@@ -1,0 +1,255 @@
+{
+  "generated_at_saigon": "2026-10-06T11:34:02+07:00",
+  "protocol_version": "initial-2026-10-06",
+  "environment": {
+    "python": "3.14.5",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "numpy": {
+        "discoverable": true,
+        "version": "2.5.3"
+      },
+      "scipy": {
+        "discoverable": true,
+        "version": "1.18.1"
+      },
+      "pandas": {
+        "discoverable": false,
+        "version": null
+      },
+      "sklearn": {
+        "discoverable": false,
+        "version": null
+      },
+      "qiskit": {
+        "discoverable": false,
+        "version": null
+      },
+      "qiskit_machine_learning": {
+        "discoverable": false,
+        "version": null
+      },
+      "xgboost": {
+        "discoverable": false,
+        "version": null
+      }
+    },
+    "data_file": "D:\\Repositories\\HVTC\\data\\raw\\creditcard.csv",
+    "data_file_present": false,
+    "data_file_size_bytes": null,
+    "data_contents_validated": false,
+    "note": "Package discovery is not a full import/compatibility check; data presence is not validation."
+  },
+  "budget_estimates": {
+    "scope": "Arithmetic estimates, not allocations, timings, or QPU jobs.",
+    "notes": [
+      "Counts refer to compute-uncompute pair estimation, not cached-statevector preparations.",
+      "Hardware count assumes no duplicates, one estimate per unique offdiagonal pair, known diagonal, and symmetry reuse.",
+      "Repeated maps, seeds, sizes, calibration, mitigation, and retries would add work.",
+      "Actual SVM inference can require only support-vector columns; counts here use every train column.",
+      "Memory estimates exclude Python/SDK overhead, model fitting, BLAS workspace, and allocator retention.",
+      "The 57000-row evaluation split is a planning approximation, not a measured split."
+    ],
+    "reference_prevalence": 0.001727485630620034,
+    "expected_fraud_in_1000_random_rows": 1.727485630620034,
+    "hypothetical_entire_dataset_kernel": {
+      "rows_from_proposal": 284807,
+      "float64_gib": 604.354048140347,
+      "pairwise_offdiagonal_evaluations": 40557371221
+    },
+    "cases": [
+      {
+        "train_rows": 512,
+        "qubits": 4,
+        "assumed_rows_in_one_evaluation_split": 57000,
+        "train_float64_kernel_mib": 2.0,
+        "one_full_cross_float64_kernel_mib": 222.65625,
+        "cached_train_and_one_evaluation_states_mib": 14.041015625,
+        "cross_block_temporary_upper_estimate_mib": 4.0,
+        "train_kernel_temporary_upper_estimate_mib": 8.0,
+        "pairwise_hardware_train_offdiagonal_evaluations": 130816,
+        "pairwise_hardware_one_evaluation_split_evaluations": 29184000,
+        "pairwise_hardware_train_plus_validation_plus_test_evaluations": 58498816,
+        "hypothetical_shots_at_assumed_count": 59902787584,
+        "shots_assumed": 1024
+      },
+      {
+        "train_rows": 512,
+        "qubits": 8,
+        "assumed_rows_in_one_evaluation_split": 57000,
+        "train_float64_kernel_mib": 2.0,
+        "one_full_cross_float64_kernel_mib": 222.65625,
+        "cached_train_and_one_evaluation_states_mib": 224.65625,
+        "cross_block_temporary_upper_estimate_mib": 4.0,
+        "train_kernel_temporary_upper_estimate_mib": 8.0,
+        "pairwise_hardware_train_offdiagonal_evaluations": 130816,
+        "pairwise_hardware_one_evaluation_split_evaluations": 29184000,
+        "pairwise_hardware_train_plus_validation_plus_test_evaluations": 58498816,
+        "hypothetical_shots_at_assumed_count": 59902787584,
+        "shots_assumed": 1024
+      },
+      {
+        "train_rows": 1024,
+        "qubits": 4,
+        "assumed_rows_in_one_evaluation_split": 57000,
+        "train_float64_kernel_mib": 8.0,
+        "one_full_cross_float64_kernel_mib": 445.3125,
+        "cached_train_and_one_evaluation_states_mib": 14.166015625,
+        "cross_block_temporary_upper_estimate_mib": 8.0,
+        "train_kernel_temporary_upper_estimate_mib": 32.0,
+        "pairwise_hardware_train_offdiagonal_evaluations": 523776,
+        "pairwise_hardware_one_evaluation_split_evaluations": 58368000,
+        "pairwise_hardware_train_plus_validation_plus_test_evaluations": 117259776,
+        "hypothetical_shots_at_assumed_count": 120074010624,
+        "shots_assumed": 1024
+      },
+      {
+        "train_rows": 1024,
+        "qubits": 8,
+        "assumed_rows_in_one_evaluation_split": 57000,
+        "train_float64_kernel_mib": 8.0,
+        "one_full_cross_float64_kernel_mib": 445.3125,
+        "cached_train_and_one_evaluation_states_mib": 226.65625,
+        "cross_block_temporary_upper_estimate_mib": 8.0,
+        "train_kernel_temporary_upper_estimate_mib": 32.0,
+        "pairwise_hardware_train_offdiagonal_evaluations": 523776,
+        "pairwise_hardware_one_evaluation_split_evaluations": 58368000,
+        "pairwise_hardware_train_plus_validation_plus_test_evaluations": 117259776,
+        "hypothetical_shots_at_assumed_count": 120074010624,
+        "shots_assumed": 1024
+      }
+    ]
+  },
+  "fraud_classification_results": null,
+  "probe": {
+    "input": "Unlabeled uniform random angles in [0, pi]; not transaction data.",
+    "backend": "Handwritten NumPy complex128 exact-state simulator and cached inner products.",
+    "scope": "Local resource sanity check only; no SVM, feature selection, fraud metrics, shots, noise, or QPU.",
+    "peak_process_memory_measured": false,
+    "numpy_version": "2.5.3",
+    "mathematical_checks": {
+      "passed": true,
+      "errors": {
+        "Z_r1": {
+          "state_norm_max_error": 7.771561172376096e-16,
+          "diagonal_max_error": 1.7763568394002505e-15,
+          "symmetry_max_error": 0.0,
+          "min_eigenvalue_on_32_rows": 0.06266312731088405
+        },
+        "Z_closed_form_max_error": 1.7763568394002505e-15,
+        "ZZ_r1": {
+          "state_norm_max_error": 8.881784197001252e-16,
+          "diagonal_max_error": 1.7763568394002505e-15,
+          "symmetry_max_error": 0.0,
+          "min_eigenvalue_on_32_rows": 0.18473606090896924
+        },
+        "ZZ_r2": {
+          "state_norm_max_error": 1.7763568394002505e-15,
+          "diagonal_max_error": 3.552713678800501e-15,
+          "symmetry_max_error": 0.0,
+          "min_eigenvalue_on_32_rows": 0.3263265825919063
+        },
+        "ZZ_two_qubit_explicit_state_max_error": 4.910462595695867e-16
+      },
+      "qiskit_cross_validation": "not performed"
+    },
+    "cases": [
+      {
+        "train_rows": 512,
+        "evaluation_rows": 2048,
+        "qubits": 4,
+        "map": "Z",
+        "reps": 1,
+        "train_state_preparation_seconds_median": 0.00041849999979604036,
+        "evaluation_state_preparation_seconds_median": 0.0024266999989777105,
+        "train_kernel_seconds_median": 0.0021097999997437,
+        "blocked_evaluation_kernel_seconds_median": 0.009808200000406941,
+        "timing_repetitions": 3
+      },
+      {
+        "train_rows": 512,
+        "evaluation_rows": 2048,
+        "qubits": 4,
+        "map": "ZZ",
+        "reps": 1,
+        "train_state_preparation_seconds_median": 0.0007325000005948823,
+        "evaluation_state_preparation_seconds_median": 0.0029245999994600425,
+        "train_kernel_seconds_median": 0.002174600000216742,
+        "blocked_evaluation_kernel_seconds_median": 0.009906299999784096,
+        "timing_repetitions": 3
+      },
+      {
+        "train_rows": 512,
+        "evaluation_rows": 2048,
+        "qubits": 4,
+        "map": "ZZ",
+        "reps": 2,
+        "train_state_preparation_seconds_median": 0.001061400000253343,
+        "evaluation_state_preparation_seconds_median": 0.005196000000069034,
+        "train_kernel_seconds_median": 0.0020707000003312714,
+        "blocked_evaluation_kernel_seconds_median": 0.010756300000139163,
+        "timing_repetitions": 3
+      },
+      {
+        "train_rows": 512,
+        "evaluation_rows": 2048,
+        "qubits": 8,
+        "map": "ZZ",
+        "reps": 1,
+        "train_state_preparation_seconds_median": 0.02197100000012142,
+        "evaluation_state_preparation_seconds_median": 0.09920190000048024,
+        "train_kernel_seconds_median": 0.004130299999815179,
+        "blocked_evaluation_kernel_seconds_median": 0.023192000000562984,
+        "timing_repetitions": 3
+      },
+      {
+        "train_rows": 1024,
+        "evaluation_rows": 2048,
+        "qubits": 4,
+        "map": "Z",
+        "reps": 1,
+        "train_state_preparation_seconds_median": 0.0011876999997184612,
+        "evaluation_state_preparation_seconds_median": 0.0023330000003625173,
+        "train_kernel_seconds_median": 0.007616099999722792,
+        "blocked_evaluation_kernel_seconds_median": 0.018843799998649047,
+        "timing_repetitions": 3
+      },
+      {
+        "train_rows": 1024,
+        "evaluation_rows": 2048,
+        "qubits": 4,
+        "map": "ZZ",
+        "reps": 1,
+        "train_state_preparation_seconds_median": 0.0013275999990582932,
+        "evaluation_state_preparation_seconds_median": 0.00288159999945492,
+        "train_kernel_seconds_median": 0.006886600000143517,
+        "blocked_evaluation_kernel_seconds_median": 0.018923200001154328,
+        "timing_repetitions": 3
+      },
+      {
+        "train_rows": 1024,
+        "evaluation_rows": 2048,
+        "qubits": 4,
+        "map": "ZZ",
+        "reps": 2,
+        "train_state_preparation_seconds_median": 0.0025301999994553626,
+        "evaluation_state_preparation_seconds_median": 0.005686500000592787,
+        "train_kernel_seconds_median": 0.006953000000066822,
+        "blocked_evaluation_kernel_seconds_median": 0.01926610000009532,
+        "timing_repetitions": 3
+      },
+      {
+        "train_rows": 1024,
+        "evaluation_rows": 2048,
+        "qubits": 8,
+        "map": "ZZ",
+        "reps": 1,
+        "train_state_preparation_seconds_median": 0.0471164000009594,
+        "evaluation_state_preparation_seconds_median": 0.10154349999902479,
+        "train_kernel_seconds_median": 0.014025399999809451,
+        "blocked_evaluation_kernel_seconds_median": 0.03497319999951287,
+        "timing_repetitions": 3
+      }
+    ]
+  }
+}

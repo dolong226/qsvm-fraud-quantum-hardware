@@ -1,0 +1,38 @@
+                                           ap           auc        caught50        caught100        caught200       
+                                         mean    std   mean    std     mean    std      mean    std      mean    std
+model                                                                                                               
+QSVM B4nocz                             0.718  0.023  0.965  0.008     43.2  1.751      75.2  2.530      79.8  0.422
+QSVM B4                                 0.712  0.024  0.953  0.013     43.4  2.366      76.0  0.000      79.0  0.471
+svm_rbf                                 0.712  0.033  0.970  0.005     41.8  1.549      75.9  0.568      79.9  1.524
+random_forest + svm_rbf                 0.712  0.017  0.976  0.003     41.7  0.483      76.5  0.527      80.7  0.823
+random_forest + QSVM B4nocz             0.710  0.022  0.973  0.004     42.2  1.476      76.4  0.966      80.6  0.516
+QSVM B4nocz bagged x25                  0.709  0.024  0.968  0.006     43.0  1.414      75.5  1.581      79.4  1.075
+QSVM B4 bagged x25                      0.707  0.024  0.955  0.012     43.1  2.079      76.0  0.000      79.0  0.471
+random_forest + QSVM B4                 0.706  0.022  0.966  0.007     41.9  1.524      76.6  0.516      80.9  0.316
+random_forest + QSVM B4nocz bagged x25  0.704  0.022  0.974  0.002     42.2  1.476      76.3  0.675      80.1  1.197
+random_forest + QSVM                    0.704  0.029  0.964  0.004     41.9  0.994      76.3  0.483      80.7  0.675
+random_forest + QSVM B4 bagged x25      0.703  0.022  0.968  0.006     41.8  1.549      76.6  0.516      80.7  0.483
+random_forest                           0.700  0.029  0.974  0.001     42.2  2.098      78.4  0.699      81.0  0.000
+random_forest + QSVM bagged             0.697  0.030  0.963  0.004     41.5  0.527      76.2  0.422      80.7  0.675
+QSVM                                    0.690  0.030  0.946  0.008     41.1  1.969      74.9  3.143      78.8  1.687
+QSVM bagged                             0.686  0.026  0.945  0.008     41.1  2.234      75.2  2.530      78.4  1.838
+random_forest + logistic                0.674  0.035  0.974  0.001     42.0  0.471      76.0  0.000      80.2  0.632
+logistic                                0.662  0.028  0.964  0.002     42.0  0.000      75.9  0.316      78.4  0.699
+
+seeds beating the random forest alone (AP / caught@100 win-tie):
+  QSVM                             AP 5/10  caught@100 0-0
+  QSVM bagged                      AP 4/10  caught@100 0-0
+  svm_rbf                          AP 7/10  caught@100 0-0
+  logistic                         AP 2/10  caught@100 0-0
+  QSVM B4                          AP 6/10  caught@100 0-0
+  QSVM B4 bagged x25               AP 6/10  caught@100 0-0
+  QSVM B4nocz                      AP 8/10  caught@100 0-0
+  QSVM B4nocz bagged x25           AP 6/10  caught@100 0-0
+  random_forest + QSVM             AP 6/10  caught@100 0-1
+  random_forest + QSVM bagged      AP 2/10  caught@100 0-0
+  random_forest + QSVM B4          AP 5/10  caught@100 0-0
+  random_forest + QSVM B4 bagged x25 AP 5/10  caught@100 0-0
+  random_forest + QSVM B4nocz      AP 6/10  caught@100 0-1
+  random_forest + QSVM B4nocz bagged x25 AP 6/10  caught@100 0-1
+  random_forest + svm_rbf          AP 8/10  caught@100 0-0
+  random_forest + logistic         AP 2/10  caught@100 0-0

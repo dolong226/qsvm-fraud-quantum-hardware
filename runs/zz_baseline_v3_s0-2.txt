@@ -1,0 +1,24 @@
+valid projected features ready
+seed 2 done: [0.67, 0.656, 0.66, 0.629]
+seed 1 done: [0.589, 0.61, 0.708, 0.714]
+seed 0 done: [0.664, 0.666, 0.676, 0.664]
+                                        ap           auc        caught50        caught100        caught200       
+                                      mean    std   mean    std     mean    std      mean    std      mean    std
+model                                                                                                            
+ZZ map, fidelity kernel              0.641  0.045  0.951  0.014   35.333  2.082    43.000  1.732    43.667  0.577
+ZZ map, fidelity kernel bagged x25   0.644  0.030  0.956  0.006   36.667  2.517    42.667  1.155    44.000  1.000
+ZZ map, projected kernel             0.681  0.025  0.955  0.007   36.333  0.577    40.667  2.082    42.333  2.517
+ZZ map, projected kernel bagged x25  0.669  0.043  0.958  0.004   36.333  2.082    40.000  3.000    41.667  2.887
+    seed                                model               params        ap
+0      0              ZZ map, fidelity kernel         c=0.25 C=0.1  0.663894
+1      0   ZZ map, fidelity kernel bagged x25         c=0.25 C=0.1  0.665851
+2      0             ZZ map, projected kernel     c=0.25 g=1 C=0.1  0.675963
+3      0  ZZ map, projected kernel bagged x25     c=0.25 g=1 C=0.1  0.664277
+4      1              ZZ map, fidelity kernel           c=0.25 C=1  0.588891
+5      1   ZZ map, fidelity kernel bagged x25           c=0.25 C=1  0.609864
+6      1             ZZ map, projected kernel    c=0.25 g=0.25 C=1  0.708072
+7      1  ZZ map, projected kernel bagged x25    c=0.25 g=0.25 C=1  0.713955
+8      2              ZZ map, fidelity kernel         c=0.25 C=0.1  0.669793
+9      2   ZZ map, fidelity kernel bagged x25         c=0.25 C=0.1  0.655834
+10     2             ZZ map, projected kernel  c=0.25 g=0.25 C=0.1  0.659777
+11     2  ZZ map, projected kernel bagged x25  c=0.25 g=0.25 C=0.1  0.629164

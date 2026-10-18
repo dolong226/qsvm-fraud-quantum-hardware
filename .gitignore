@@ -1,0 +1,42 @@
+# Python and environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+venv-*/
+.venv/
+env/
+
+# Dataset: ULB credit-card data is not redistributed here (see HUONG_DAN_CHAY.md, section 2)
+data/
+
+# Run artefacts that stay local
+runs/cache/
+runs/**/jobs/
+runs/**/results.jsonl
+runs/*.sh
+!runs/**/results.jsonl.gz
+
+# Old pilot data and the unpacked copy of the teammate package (the zip is kept)
+archive/pilot-4qubit/data/
+archive/incoming/knights_full30_phase1/extracted/
+
+# Planning documents kept locally
+docs/
+
+# LaTeX build files and drafts in reports/
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+reports/*.md
+reports/*.html
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

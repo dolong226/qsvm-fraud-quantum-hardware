@@ -1,0 +1,40 @@
+{
+  "integrity": {
+    "train": {
+      "rows": 170888,
+      "nan_cells": 0,
+      "inf_cells": 0,
+      "class_values": [
+        0,
+        1
+      ]
+    },
+    "validation": {
+      "rows": 56957,
+      "nan_cells": 0,
+      "inf_cells": 0,
+      "class_values": [
+        0,
+        1
+      ]
+    },
+    "test": {
+      "rows": 56962,
+      "nan_cells": 0,
+      "inf_cells": 0,
+      "class_values": [
+        0,
+        1
+      ]
+    }
+  },
+  "train_rows": 170888,
+  "train_fraud": 360,
+  "constant_columns": [],
+  "near_constant_columns": [],
+  "cells_beyond_3sd_pct": 0.9668764700089917,
+  "rows_beyond_3sd_any_pct": 12.230232667009972,
+  "fraud_rows_beyond_3sd_any_pct": 90.55555555555556,
+  "legit_rows_beyond_3sd_any_pct": 12.064880840683054,
+  "quarantined_rows": 0
+}

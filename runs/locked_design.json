@@ -1,0 +1,110 @@
+{
+ "locked_at": "2026-10-18T13:16:18",
+ "design": {
+  "qubits": 15,
+  "layers": [
+   [
+    "ry",
+    "rz"
+   ]
+  ],
+  "entangle_cz_chain": true,
+  "measure": "X, Y, Z bases; singles + neighbour XX/YY/ZZ",
+  "angle_scale": 2.0,
+  "order": "auc",
+  "ry_equator": true,
+  "weight_power": 2,
+  "weight_floor": 0.1,
+  "spec_name": "15x2 CZ s2 auc equator +corr w2"
+ },
+ "model": {
+  "kernel": "gaussian on expectation values, gamma relative to median sq. distance",
+  "selection": "time-forward folds (5 chunks, test chunks 2-4) on train rows, weighted AP; one-standard-error rule (Hastie, Tibshirani, Friedman, ESL 2nd ed., sec. 7.10): among grid points whose mean fold AP >= best mean - SE(best) (SE = sd of the best point's fold APs / sqrt(3)), the simplest: smallest C, then smallest gamma_rel",
+  "grid": "gamma_rel {0.25,0.5,1,2,4} x C {0.1,1,10}",
+  "ensemble": "25 bootstrap QSVMs, rank-averaged",
+  "train": "all 360 fraud + 2160 legitimate rows of train.csv"
+ },
+ "classical": "random forest (simplest = largest min_samples_leaf), logistic (smallest C), SVM-RBF (smallest C, then gamma) on the same rows, same folds, same one-standard-error rule; ZZ baseline likewise",
+ "rule": "no design change after looking at test.csv; valid sample checks on hardware are allowed",
+ "script_sha256": {
+  "encoding.py": "0a18831148ccbbc60a0e734e0ebca3c6e8f59244d77bb9d47f758334504f2467",
+  "kernel_lab.py": "ebd5ef9cdb4066d2ca8688ecbbd6c74c68b15c7c15da95f375230ecbd8027467",
+  "ensembles.py": "1e5c6bcdfefbd69733f722ae643d849d1f6d40130a40de4d6a57d902c68ae044",
+  "classical_baseline.py": "52db7cca4acce3f406ef43b3683ecbc7f0f5145aef0036fce8352a14caeef8b7",
+  "zz_baseline.py": "cbb0f03083ec01a12642ac785d58a25cc8579af39c5205102df8a9ac90ef4dd5",
+  "qi_run.py": "f7d98e87837bc8bec09665330e0cd6b2c3e4f4c7d865625cdfd83022d64dc57f"
+ },
+ "history": [
+  {
+   "version": 1,
+   "locked_at": "2026-10-17T23:05:05",
+   "design": {
+    "qubits": 15,
+    "layers": [
+     [
+      "ry",
+      "rz"
+     ]
+    ],
+    "entangle_cz_chain": true,
+    "measure": "X, Y, Z bases; singles + neighbour XX/YY/ZZ",
+    "angle_scale": 2.0,
+    "order": "auc",
+    "ry_equator": true,
+    "weight_power": 4,
+    "weight_floor": 0.1,
+    "spec_name": "15x2 CZ s2 auc equator +corr w4"
+   },
+   "superseded": "2026-10-18T01:26:27",
+   "reason": "10-seed robustness check on valid (test untouched): with w4 the no-CZ variant was better (AP 0.765 vs 0.742) and the CZ chain had no role; w2 keeps the same AP (0.741) and the CZ chain makes it much more stable (sd 0.044 vs 0.167 without CZ)."
+  },
+  {
+   "version": 2,
+   "locked_at": "2026-10-18T01:26:27",
+   "design": {
+    "qubits": 15,
+    "layers": [
+     [
+      "ry",
+      "rz"
+     ]
+    ],
+    "entangle_cz_chain": true,
+    "measure": "X, Y, Z bases; singles + neighbour XX/YY/ZZ",
+    "angle_scale": 2.0,
+    "order": "auc",
+    "ry_equator": true,
+    "weight_power": 2,
+    "weight_floor": 0.1,
+    "spec_name": "15x2 CZ s2 auc equator +corr w2"
+   },
+   "model": {
+    "kernel": "gaussian on expectation values, gamma relative to median sq. distance",
+    "selection": "time-forward folds (5 chunks, test chunks 2-4) on train rows, weighted AP",
+    "grid": "gamma_rel {0.25,0.5,1,2,4} x C {0.1,1,10}",
+    "ensemble": "25 bootstrap QSVMs, rank-averaged",
+    "train": "all 360 fraud + 2160 legitimate rows of train.csv"
+   },
+   "classical": "random forest, logistic, SVM-RBF on the same rows, same selection folds",
+   "script_sha256": {
+    "encoding.py": "0a18831148ccbbc60a0e734e0ebca3c6e8f59244d77bb9d47f758334504f2467",
+    "kernel_lab.py": "bc86bb23922c568fa5ff7e3e5c2976bbfe9db510005b7a600b77a49af82fa5ef",
+    "ensembles.py": "bb49a457a546bdfcc9d0b3032c7194853c7b8262b1c896b676b6059a348795c1",
+    "compare_seeds.py": "ac5aec94aeb04417498802127f8c9937d1f8127ab4a877d22d9865c5808fceb1",
+    "classical_baseline.py": "d0176f0f66c3167b2c4116330f47b795ba2a99d54a092f6ceca1fffce554d17e",
+    "qi_run.py": "f7d98e87837bc8bec09665330e0cd6b2c3e4f4c7d865625cdfd83022d64dc57f"
+   },
+   "superseded": "2026-10-18T13:16:18",
+   "reason": "Sensitivity check (train duplicates removed, i.e. 10 new draws of legitimate train rows; test untouched) showed QSVM AP 0.642 +- 0.181 vs 0.741 +- 0.044: 3/10 seeds collapsed (0.29-0.52). Diagnosis on those seeds: every collapse is the grid point C=10 picked by a margin of 0.005-0.02 mean fold AP, within fold noise; C <= 1 gave 0.70-0.77. SVM-RBF collapses the same way. Fix: one-standard-error rule for every model. The rule was chosen after seeing these valid collapses, so v3 results are reported next to v2 and on new seeds 10-19."
+  }
+ ],
+ "version": 3,
+ "evaluation_plan_v3": {
+  "runs": [
+   "pilot (time constraint, decided 2026-10-18 13:25 before any v3 result): original train seeds 0-9; duplicates removed seeds 4-7 (contains the 3 collapsed v2 seeds)",
+   "deferred: original seeds 10-19 with v3 and with the v2 rule"
+  ],
+  "primary": "mean and sd of AP on full valid.csv, original train seeds 0-9; collapses = seeds with AP < 0.6",
+  "report": "v2 and v3 numbers side by side; no further change to the selection rule after these runs"
+ }
+}

@@ -1,0 +1,26 @@
+valid.csv: 57 fraud rows, total fraud Amount 12231.09, median 39.45, max 2125.87
+model                   QSVM (locked, bagged x25)  logistic  random_forest   svm_rbf
+caught_count@50   mean                     41.600    41.200         41.800    41.800
+                  std                       0.548     2.950          0.447     0.837
+caught_amount@50  mean                   7755.230  7558.170       7431.440  7755.430
+                  std                       0.000   354.037          0.447     0.447
+share@50          mean                      0.634     0.618          0.608     0.634
+                  std                       0.000     0.029          0.000     0.000
+caught_count@100  mean                     44.000    43.600         45.400    44.000
+                  std                       0.000     0.894          0.548     0.000
+caught_amount@100 mean                   7757.000  7744.000       7759.048  7757.000
+                  std                       0.000    29.069          1.764     0.000
+share@100         mean                      0.634     0.633          0.634     0.634
+                  std                       0.000     0.002          0.000     0.000
+caught_count@200  mean                     44.400    44.200         46.000    44.000
+                  std                       0.548     0.447          0.000     0.000
+caught_amount@200 mean                   7758.288  7761.494       7760.980  7757.000
+                  std                       1.764    10.049          0.000     0.000
+share@200         mean                      0.634     0.635          0.635     0.634
+                  std                       0.000     0.001          0.000     0.000
+                           net@100_c0  net@100_c5  net@100_c20
+model                                                         
+QSVM (locked, bagged x25)      7757.0      7257.0       5757.0
+logistic                       7744.0      7244.0       5744.0
+random_forest                  7759.0      7259.0       5759.0
+svm_rbf                        7757.0      7257.0       5757.0

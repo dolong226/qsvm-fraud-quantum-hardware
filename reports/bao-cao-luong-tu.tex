@@ -1,0 +1,453 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{boxfill}{HTML}{F3F6FB}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.12}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\f}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\expv}[1]{\langle #1\rangle}
+
+\title{QSVM phát hiện gian lận thẻ trên phần cứng lượng tử thật\\[2pt]
+\large Báo cáo kỹ thuật phần lượng tử và phương án chốt}
+\date{18 tháng 10 năm 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\colorbox{boxfill}{\parbox{0.92\textwidth}{\small
+\textbf{Phạm vi số liệu.} Mọi chỉ số chất lượng trong báo cáo được đo trên tập phát triển
+(\f{valid.csv}). Tập kiểm tra (\f{test.csv}) \emph{chưa được dùng}. Các con số ghi
+``lý tưởng'' là kết quả tính chính xác (không nhiễu) của đúng các mạch lượng tử;
+các con số ghi ``chip'' là số đo trên bộ xử lý lượng tử Tuna-17. Báo cáo không tuyên bố
+ưu thế lượng tử.}}
+\end{center}
+
+\section{Tóm tắt}
+
+\begin{itemize}
+\item \textbf{Đã chạy thật trên phần cứng lượng tử.} Hơn 1.200 mạch đã thực thi và thu kết quả
+  trên Tuna-17 (17 qubit siêu dẫn, QuTech/Quantum Inspire), 10 và 15 qubit, 4.096 shot mỗi mạch,
+  không mạch nào lỗi. Đang đo toàn bộ train của thiết kế chốt.
+\item \textbf{Chip tái tạo đúng mô hình.} Với họ mạch 15 qubit đã chốt, QSVM dùng số đo chip cho
+  AP bằng QSVM lý tưởng trên cùng 98 dòng valid: hiệu số theo cặp $-0{,}000$
+  (khoảng tin cậy 95\%: $[-0{,}002;\ 0{,}000]$). Giá trị $\expv{Z}$ và $\expv{ZZ}$ đo trên chip
+  tương quan 0,99 với lý tưởng.
+\item \textbf{Chất lượng (lý tưởng, toàn bộ valid, 10 seed).} QSVM chốt đạt AP
+  $0{,}741 \pm 0{,}044$; random forest trên cùng dòng $0{,}756 \pm 0{,}010$; logistic
+  $0{,}748$; SVM-RBF $0{,}678$. Kết luận: \emph{ngang random forest trong phạm vi dao động}
+  (9/10 seed của QSVM nằm trong 0,747--0,762, cùng khoảng với random forest 0,738--0,766),
+  vượt SVM-RBF cổ điển. Chia dữ liệu ngẫu nhiên cho cùng kết luận (QSVM 0,707, random forest 0,700).
+\item \textbf{Vai trò của vướng víu phụ thuộc cấu hình.} Ở thiết kế chốt, chuỗi CZ giữ cùng mức AP
+  nhưng giảm dao động giữa các tập train bốn lần (độ lệch chuẩn 0,044 so với 0,167 khi bỏ CZ).
+  Với trọng số feature mạnh hơn ($w^4$) CZ không còn vai trò; thiết kế được đổi sang $w^2$ vì lý do này
+  (mục~\ref{sec:lock}).
+\item \textbf{Phương án chốt:} mạch 15 qubit một lớp CZ, mã hóa xích đạo, trọng số feature $w^2$,
+  đo $X,Y,Z$ và tương quan láng giềng; tổ hợp 25 QSVM; huấn luyện trên 360 gian lận + 2.160
+  hợp lệ. Bước tiếp theo: đo train trên chip (7.560 mạch dữ liệu, đang chạy), sau đó đo test
+  (4.725 mạch) và chấm test một lần.
+\end{itemize}
+
+\section{Mục tiêu và nguyên tắc}
+
+Dự án nhắm hạng mục ``Giải lượng tử xuất sắc'' của cuộc thi AI Quantum for Finance.
+Thứ tự mục tiêu: (1) chạy được trên phần cứng lượng tử thật; (2) đạt chất lượng ngang
+hoặc hơn mô hình cổ điển trong cùng điều kiện. Ba nguyên tắc được giữ suốt quá trình:
+\begin{enumerate}
+\item \emph{So sánh công bằng}: cổ điển và lượng tử dùng cùng dòng dữ liệu, cùng cách chọn
+  siêu tham số, cùng chỉ số; random forest được báo cáo đầy đủ.
+\item \emph{Tách bạch lý tưởng và phần cứng}: tính lý tưởng dùng để thiết kế; kết quả nộp phải
+  là số đo chip.
+\item \emph{Không tuyên bố ưu thế lượng tử}: mạch 15 qubit một lớp CZ mô phỏng được chính xác
+  bằng máy tính cổ điển (công thức ở mục~\ref{sec:model}). Các đánh giá phản biện về
+  benchmark học máy lượng tử~\cite{bowles2024,huang2021} cho thấy cổ điển thường bắt kịp;
+  vì vậy mọi kết luận được viết ở mức dữ liệu cho phép.
+\end{enumerate}
+
+\section{Dữ liệu và quy trình đánh giá}
+
+\paragraph{Dữ liệu.} Bộ Credit Card Fraud Detection (ULB/Worldline)~\cite{dalpozzolo2015}:
+284.807 giao dịch, 492 gian lận, 30 feature (\f{Time}, \f{V1}--\f{V28}, \f{Amount}).
+Chia theo thời gian 60/20/20 (\f{scripts/split_by_time.py}): train 170.888 dòng (360 gian lận),
+valid 56.957 (57), test 56.962 (75). Mạch dùng \emph{đủ 30 feature}.
+
+\paragraph{Tập mẫu.} Mỗi lớp được xếp theo một thứ tự ngẫu nhiên cố định (seed 42); tập con là
+đoạn đầu của thứ tự đó nên tập nhỏ nằm trong tập lớn (\f{scripts/make_eval_samples.py}).
+Train của phương án chốt: toàn bộ 360 gian lận + 2.160 hợp lệ. Test cho chip: 75 gian lận + 1.500
+hợp lệ, mỗi dòng hợp lệ mang trọng số $56.887/1.500$ để chỉ số ước lượng cho toàn bộ test.
+
+\paragraph{Vì sao dùng tập con.} Đo toàn bộ 170.888 dòng train cần khoảng 513.000 mạch
+(ước tính 30 ngày trên Tuna-17); SVM với kernel tính sẵn cần ma trận
+$170.888^2$. Tập con không làm thiệt cổ điển: random forest trên 1.440 dòng đạt AP 0,756,
+trên đủ 170.888 dòng đạt 0,773 (AUC còn thấp hơn: 0,954 so với 0,972).
+
+\paragraph{Chọn siêu tham số.} Ban đầu dùng kiểm định chéo ngẫu nhiên; cách này làm SVM-RBF
+cổ điển sụp ở 3/10 seed (AP 0,10--0,28) vì chọn $C,\gamma$ quá lớn. Từ đó mọi mô hình (cả
+lượng tử và cổ điển) chọn siêu tham số bằng \emph{kiểm định tiến theo thời gian}: xếp các dòng
+train theo \f{Time}, cắt 5 khối, huấn luyện trên các khối trước, chấm trên khối kế tiếp
+(\f{forward_folds} trong \f{scripts/classical_baseline.py}). Dòng hợp lệ được gán trọng số để tỷ lệ
+gian lận bằng 0,21\% như thực tế.
+
+\paragraph{Chỉ số.} Average precision (AP), ROC AUC, và số gian lận nằm trong $N$ cảnh báo
+đầu ($N = 50, 100, 200$; valid có 57 gian lận). Tập phát triển là \emph{toàn bộ} \f{valid.csv};
+mẫu 500 dòng có trọng số được thử trước và bị bỏ vì quá nhiễu (một dòng hợp lệ đại diện cho
+128 dòng).
+
+\paragraph{Khóa thiết kế.} Cấu hình chốt, quy tắc ``không sửa thiết kế sau khi nhìn test'' và mã
+băm SHA-256 của các script được ghi vào \f{runs/locked_design.json} trước khi chạy chip
+phần valid.
+
+\section{Mô hình}\label{sec:model}
+
+\paragraph{Mã hóa.} Với feature $x_j$: $z_j = w_j (x_j - \mathrm{median}_j)/\mathrm{IQR}_j$,
+thống kê lấy trên \f{train.csv}. Trọng số $w_j = \max\!\big(0{,}1,\ (s_j/\max_k s_k)^{2}\big)$ với
+$s_j = |\mathrm{AUC}_j - 0{,}5|$ là mức tách lớp đơn biến trên train; feature yếu vẫn được dùng
+nhưng dịch chuyển trạng thái ít hơn. Góc: $b_j = 2\arctan(z_j/2)$ cho cổng RZ và
+$a_j = \pi/2 + \arctan(z_j/2) \in (0,\pi)$ cho cổng RY (``mã hóa xích đạo''). Mười lăm feature
+tách lớp mạnh nhất đi vào vị trí RY.
+
+\paragraph{Mạch.} 15 qubit trên một đường thẳng của chip; qubit $k$ nhận cặp $(a_k, b_k)$:
+\[
+\ket{\psi(x)} = \prod_{k=0}^{13} \mathrm{CZ}_{k,k+1}\ \bigotimes_{k=0}^{14} R_Z(b_k) R_Y(a_k)\ket{0}.
+\]
+Mỗi giao dịch cần 3 mạch (đo cơ sở $X$, $Y$, $Z$), 4.096 shot. Từ đó lấy 87 giá trị:
+$\expv{X_k},\expv{Y_k},\expv{Z_k}$ của 15 qubit và $\expv{X_kX_{k+1}},\expv{Y_kY_{k+1}},
+\expv{Z_kZ_{k+1}}$ của 14 cặp láng giềng; tất cả đọc từ cùng các shot, không tốn thêm mạch.
+
+\paragraph{Kernel và bộ phân loại.} Kernel chiếu (projected quantum kernel)
+$k(x,x') = \exp\!\big(-\gamma\,\lVert v(x) - v(x')\rVert^2/2\big)$ trên vector 87 giá trị $v$;
+$\gamma$ tính tương đối với trung vị khoảng cách. SVM với kernel tính sẵn. Phương án chốt
+trung bình thứ hạng điểm của 25 QSVM, mỗi QSVM huấn luyện trên một mẫu bootstrap của dòng train
+(dùng chung số đo lượng tử). Chi phí phần cứng tăng tuyến tính theo số giao dịch
+(3 mạch mỗi giao dịch), khác kernel fidelity cần một mạch cho mỗi \emph{cặp} giao dịch.
+
+\paragraph{Mô phỏng được.} Với trạng thái tích sau lớp xoay, phép liên hợp của chuỗi CZ cho
+$\expv{X_k} = x_k z_{k-1} z_{k+1}$, $\expv{Z_kZ_{k+1}} = z_k z_{k+1}$,
+$\expv{X_kX_{k+1}} = z_{k-1}\, y_k y_{k+1}\, z_{k+2}$, với $(x_k,y_k,z_k)$ là vector Bloch của qubit
+$k$. Công thức này (\f{analytic_one_layer}) khớp mô phỏng vector trạng thái tới $10^{-15}$
+và được dùng để thiết kế nhanh.
+
+\section{Nền tảng phần cứng}
+
+\begin{table}[H]
+\centering\small
+\caption{Nền tảng đã thử (tháng 10/2026).}
+\begin{tabularx}{\textwidth}{lL}
+\toprule
+Nền tảng & Tình trạng \\
+\midrule
+Quantum Inspire, Tuna-17 & Dùng chính. 17 qubit transmon, 24 coupler (mô tả của nhà cung cấp);
+  cổng gốc CZ, RX, RY, RZ; tối đa 5 mạch mỗi lô, 5 lô trong hàng đợi mỗi người. Đăng nhập
+  thành công, mọi mạch chạy được. \\
+Quafu (BAQIS), Baihua 119 qubit & Bị từ chối: ``Sorry, you do not have permission to use this chip.'' \\
+Quafu, ScQ-P5 (5 qubit) & Nhận 7 mạch thí điểm nhưng hàng đợi đứng ở khoảng 1.730 task; chưa có kết quả. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Các lần chạy trên Tuna-17 (17/10/2026, giờ Việt Nam). Mạch thu được kết quả; một số
+lô cuối đã chạy trên server nhưng chưa tải về.}
+\begin{tabularx}{\textwidth}{lrrL}
+\toprule
+Lần chạy & Qubit & Mạch & Nội dung \\
+\midrule
+\f{tuna17-pilot} & 10 & 7 & Thí điểm thiết kế đầu; kiểm tra thứ tự bit. \\
+\f{tuna17-main} & 10 & 360 & Thiết kế 10$\times$3; tạm dừng khi phát hiện thiết kế kém. \\
+\f{tuna17-15x2} & 15 & 210 & Thiết kế 15$\times$2, 68 giao dịch đủ 3 cơ sở. \\
+\f{tuna17-15x2-eq-pilot} & 15 & 185 & Mã hóa xích đạo, 60 giao dịch train. \\
+\f{tuna17-locked-valid500} & 15 & 300 & Bản khóa đầu ($w^4$), 98 giao dịch valid. \\
+\f{tuna17-locked-train} & 15 & 140 & Train của bản khóa đầu; dừng khi đổi sang $w^2$. \\
+\midrule
+Tổng & & 1.202 & 0 mạch lỗi; 4.096 shot mỗi mạch. \\
+\f{tuna17-locked-train-w2} & 15 & đang chạy & Train của thiết kế chốt, 7.663 mạch kể cả hiệu chỉnh. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Mạch được biên dịch với bố trí qubit cố định theo đường thẳng tìm trong sơ đồ nối của chip
+(15 qubit: \f{0-1-4-2-5-3-6-9-12-15-16-14-11-7-10}); script kiểm tra số cổng CZ sau biên dịch
+để chắc không có SWAP. Mạch kiểm tra thứ tự bit cho kết quả đúng quy ước Qiskit. Mạch hiệu chỉnh
+(toàn $\ket{0}$, toàn $\ket{1}$) chèn định kỳ; lỗi đọc mỗi qubit 0,6--5,1\% với $\ket{0}$ và
+1,6--8,7\% với $\ket{1}$, ổn định giữa đầu và giữa mỗi lần chạy.
+
+\section{Quá trình thiết kế}
+
+\begin{table}[H]
+\centering\small
+\caption{Tiến trình thiết kế. AP trên toàn bộ valid, lý tưởng; số seed ghi trong ngoặc.}
+\begin{tabularx}{\textwidth}{Lr}
+\toprule
+Thiết kế & AP \\
+\midrule
+10 qubit $\times$ 3 feature, hai lớp CZ, chạy đầu tiên trên chip (1) & 0,03 \\
+15 qubit $\times$ 2 feature, một lớp CZ, chọn ngẫu nhiên (10) & $0{,}616 \pm 0{,}052$ \\
+\quad + chọn siêu tham số theo thời gian (10) & $0{,}643 \pm 0{,}068$ \\
+\quad + mã hóa xích đạo, tương quan láng giềng (10) & $0{,}681 \pm 0{,}087$ \\
+\quad + trọng số feature $w^2$ (10) & $0{,}701 \pm 0{,}079$ \\
+\quad + tổ hợp 25 QSVM (10) & $0{,}731 \pm 0{,}042$ \\
+\quad + 2.160 dòng hợp lệ, trọng số $w^4$ (5) & $0{,}762 \pm 0{,}007$ \\
+\quad\quad cùng cấu hình, 10 seed & $0{,}742 \pm 0{,}066$ \\
+\quad + 2.160 dòng hợp lệ, trọng số $w^2$ (10) --- \textbf{chốt} & $0{,}741 \pm 0{,}044$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Con số 0,762 của cấu hình $w^4$ với 5 seed là lạc quan: thêm 5 seed nữa, vài seed tụt và trung bình
+còn 0,742. Bảng giữ cả hai để không che giấu điều này.
+
+\paragraph{Thiết kế đầu thất bại vì thiết kế, không vì nhiễu.} Tính lý tưởng đúng các mạch đã
+gửi cho thấy chip tái tạo $\expv{Z}$ với tương quan 0,95, nhưng ngay cả khi không nhiễu thiết kế
+10$\times$3 chỉ đạt AP 0,02--0,18. Lô chính của thiết kế này được dừng ở 360 mạch.
+
+\paragraph{Mã hóa xích đạo.} Với RY nhận $a = 2\arctan z$, phần lớn giao dịch có $a \approx 0$ nên
+$\sin a \approx 0$ và góc RZ gần như không hiện ra trong phép đo nào. Đặt
+$a = \pi/2 + \arctan z$ đưa trung vị về xích đạo và làm ánh xạ (góc $\to$ vector Bloch) đơn ánh;
+AUC tăng từ 0,94 lên 0,95--0,97.
+
+\paragraph{Cỡ dữ liệu.} Với 5 seed, QSVM tăng khi thêm dữ liệu hợp lệ (1.080 $\to$ 2.160 dòng:
+0,741 $\to$ 0,762), random forest gần như đứng yên (0,749 $\to$ 0,757). Ở 4.320 dòng QSVM bất ổn
+trở lại (2/5 seed 0,47--0,65, trung bình 0,717) do bước chọn siêu tham số; cỡ 2.160 được chốt.
+
+\paragraph{Ý tưởng không giúp.} Kernel tích fidelity từng qubit; tổ hợp trên tập con ngẫu nhiên
+của các phép đo; tăng tổ hợp từ 10 lên 25 mô hình (không đổi).
+
+\section{Kết quả trên phần cứng}
+
+\begin{table}[H]
+\centering\small
+\caption{Số đo chip so với lý tưởng: hệ số tương quan $r$ (và hệ số co, chip $\approx$ hệ số $\times$ lý tưởng).}
+\begin{tabular}{lcccccc}
+\toprule
+Thiết kế (số giao dịch) & $X$ & $Y$ & $Z$ & $XX$ & $YY$ & $ZZ$ \\
+\midrule
+10$\times$3, hai lớp CZ (112) & 0,67 (0,60) & 0,73 (0,62) & 0,95 (0,88) & -- & -- & -- \\
+15$\times$2, một lớp CZ (68) & 0,91 (0,83) & 0,82 (0,81) & 0,997 (0,94) & 0,61 (0,62) & 0,84 (0,62) & 0,989 (0,89) \\
+15$\times$2, xích đạo (60) & 0,73 (0,76) & 0,82 (0,88) & 0,991 (0,90) & 0,58 (0,63) & 0,75 (0,57) & 0,987 (0,81) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+$X$, $Y$ suy giảm do mất pha; ở thiết kế xích đạo các giá trị $X,Y$ lý tưởng dao động ít (độ trải
+0,18) nên tương quan thấp hơn. Dù vậy, trên 60 giao dịch thí điểm, kernel đo trên chip tách lớp với
+AUC 0,960, kernel lý tưởng 0,950.
+
+\paragraph{Mô hình trên chip (phía dự đoán).} Phép thử này dùng bản khóa đầu (trọng số $w^4$); bản chốt
+hiện tại ($w^2$) cùng mạch, cùng phép đo, chỉ khác giá trị góc. QSVM huấn luyện trên số lý tưởng của train
+(chưa đo train trên chip), rồi chấm 98 dòng valid (11 gian lận, có trọng số) bằng ba nguồn:
+
+\begin{table}[H]
+\centering\small
+\caption{QSVM (bản khóa đầu, $w^4$), 98 dòng valid đo trên Tuna-17 (\f{scripts/eval_hw_valid.py}).}
+\begin{tabular}{lcc}
+\toprule
+Nguồn số đo & AP & AUC \\
+\midrule
+Lý tưởng & 0,737 & 0,987 \\
+Chip (thô) & 0,737 & 0,983 \\
+Chip (sửa lỗi đọc) & 0,737 & 0,986 \\
+\midrule
+Hiệu số chip $-$ lý tưởng, theo cặp & \multicolumn{2}{c}{$-0{,}000\ [-0{,}002;\ 0{,}000]$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ước tính trước bằng mô hình nhiễu rút từ số đo chip (hệ số co và độ lệch chuẩn mỗi loại phép đo)
+cũng cho kết quả tương tự: AP 0,681 $\to$ 0,686 với thiết kế xích đạo. Trên 98 dòng này, so với cổ
+điển chỉ mang tính tham khảo (khoảng tin cậy rộng $\pm 0{,}09$): random forest 0,738, logistic 0,821,
+SVM-RBF 0,566.
+
+\section{So sánh với cổ điển}
+
+\begin{table}[H]
+\centering\small
+\caption{Chia theo thời gian: toàn bộ valid (57 gian lận), lý tưởng, 360 gian lận + 2.160 hợp lệ, 10 seed,
+cùng cách chọn siêu tham số. Trung bình $\pm$ độ lệch chuẩn; cột cuối: số seed QSVM chốt thắng mô hình đó về AP.}
+\begin{tabular}{lccccc}
+\toprule
+Mô hình & AP & AUC & Bắt/100 & Bắt/200 & QSVM thắng \\
+\midrule
+QSVM chốt ($w^2$, tổ hợp 25) & $0{,}741 \pm 0{,}044$ & 0,942 & 44,4 & 45,5 & -- \\
+QSVM $w^2$ bỏ CZ, tổ hợp 25 & $0{,}708 \pm 0{,}167$ & 0,958 & 43,1 & 45,0 & 4/10 \\
+Random forest & $0{,}756 \pm 0{,}010$ & 0,969 & 45,3 & 46,1 & 3/10 \\
+Logistic & $0{,}748 \pm 0{,}030$ & 0,971 & 43,9 & 44,9 & 3/10 \\
+SVM-RBF & $0{,}678 \pm 0{,}121$ & 0,968 & 43,7 & 44,1 & 6/10 \\
+\midrule
+RF trên đủ 170.888 dòng (mức trần) & 0,773 & 0,954 & 45 & -- & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Chia ngẫu nhiên (\f{random_split}): valid ngẫu nhiên, 10 seed, cùng quy trình. Thiết kế $w^4$
+(bản khóa đầu), dùng để kiểm tra kết luận không phụ thuộc cách chia.}
+\begin{tabular}{lcc}
+\toprule
+Mô hình & AP & AUC \\
+\midrule
+QSVM $w^4$, đơn / tổ hợp 25 & $0{,}712 \pm 0{,}024$ / $0{,}707 \pm 0{,}024$ & 0,953 / 0,955 \\
+QSVM $w^4$ bỏ CZ, tổ hợp 25 & $0{,}709 \pm 0{,}024$ & 0,968 \\
+SVM-RBF & $0{,}712 \pm 0{,}033$ & 0,970 \\
+Random forest & $0{,}700 \pm 0{,}029$ & 0,974 \\
+Logistic & $0{,}662 \pm 0{,}028$ & 0,964 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Đọc kết quả.} Ở cả hai cách chia, QSVM nằm trong nhóm dẫn đầu cùng random forest: chia theo thời
+gian thấp hơn random forest 0,015 trung bình (9/10 seed trong cùng khoảng, một seed tụt xuống 0,618), chia
+ngẫu nhiên cao hơn 0,007. QSVM vượt SVM-RBF cổ điển khi chia theo thời gian và ngang khi chia ngẫu nhiên.
+QSVM thua về AUC (0,94--0,95 so với 0,97). Ở cỡ 4.320 dòng hợp lệ, logistic đạt 0,763 và vượt random forest
+(0,752): mọi mô hình tốt dao động quanh 0,74--0,77, random forest không phải mức trần tuyệt đối.
+
+\paragraph{Ít dữ liệu.} Với 30+90 và 60+180 dòng (10 seed), QSVM xích đạo đạt 0,62 và 0,61, hơn
+logistic (0,59 và 0,54--0,56) và SVM-RBF (0,60 và 0,57), sau random forest (0,74 và 0,75). Mọi mô hình
+trừ random forest dao động mạnh (độ lệch chuẩn 0,1--0,2) ở cỡ này.
+
+\section{Vai trò của vướng víu}
+
+\begin{table}[H]
+\centering\small
+\caption{Đối chứng bỏ chuỗi CZ (cùng mã hóa, cùng phép đo), chia theo thời gian, 10 seed.}
+\begin{tabular}{lccc}
+\toprule
+Cấu hình & Có CZ & Bỏ CZ & Seed CZ thắng (AP) \\
+\midrule
+\textbf{Chốt}: $w^2$, 2.160 dòng, tổ hợp 25 & $0{,}741 \pm 0{,}044$ & $0{,}708 \pm 0{,}167$ & 4/10 \\
+$w^4$, 2.160 dòng, tổ hợp 25 & $0{,}742 \pm 0{,}066$ & $0{,}765 \pm 0{,}009$ & 3/10 \\
+QSVM trọng số $w^2$, 1.080 dòng, tổ hợp 25 & $0{,}731 \pm 0{,}042$ & $0{,}654 \pm 0{,}189$ & 7/10 \\
+QSVM không trọng số, 1.080 dòng, tổ hợp 25 & $0{,}709 \pm 0{,}061$ & $0{,}581 \pm 0{,}160$ & 7/10 \\
+QSVM 15$\times$2 thiết kế đầu, 1.080 dòng, đơn & $0{,}643 \pm 0{,}068$ & $0{,}539 \pm 0{,}123$ & -- \\
+Random forest + QSVM $w^2$ tổ hợp, 1.080 dòng & $0{,}755$ & $0{,}727$ & 7/10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Kết luận trung thực.} Vướng víu \emph{không} làm QSVM tốt hơn một cách đồng đều. Điều lặp lại qua các
+cấu hình là \emph{độ ổn định}: khi bỏ CZ, độ lệch chuẩn của AP giữa các tập train tăng 3--4 lần và có seed sụp
+hẳn; với trọng số feature yếu hoặc không trọng số, CZ còn tăng AP trung bình rõ rệt. Ngoại lệ là trọng số mạnh
+$w^4$: khi gần như chỉ còn vài feature mạnh chi phối, bản không vướng víu tốt hơn và cũng ổn định. Thiết kế chốt
+dùng $w^2$ để giữ vai trò đo được của CZ với cùng mức AP.
+
+Chuỗi CZ làm $\expv{X_k},\expv{Y_k}$ phụ thuộc trạng thái của qubit láng giềng và tạo tương quan
+$\expv{X_kX_{k+1}},\expv{Y_kY_{k+1}}$, tức kernel nhìn thấy tương tác giữa các feature đặt cạnh nhau.
+Ghép random forest với QSVM \emph{có} CZ giữ AP bằng random forest (0,755 so với 0,756) và tăng nhẹ số
+gian lận trong 100 cảnh báo đầu (45,3 so với 45,1); ghép với QSVM \emph{bỏ} CZ, với SVM-RBF (0,714) hay
+logistic đều không tăng chỉ số này. Mức tăng nhỏ; phần ghép này chỉ dùng làm bằng chứng thông tin bổ sung,
+không làm kết quả chính.
+
+\section{Giới hạn và rủi ro}
+
+\begin{enumerate}
+\item \textbf{Chọn thiết kế trên valid.} Nhiều thiết kế đã được so trên valid, và bản khóa đã được đổi một lần
+  ($w^4 \to w^2$) dựa trên valid; con số valid của thiết kế chốt có phần lạc quan. Test quyết định.
+\item \textbf{Test nhỏ.} 75 gian lận; khoảng tin cậy AP cỡ $\pm 0{,}1$; khác biệt 0,015 với random forest
+  không phân biệt được.
+\item \textbf{Phía huấn luyện chưa đo trên chip.} Nhiễu ở số đo train có thể làm đổi siêu tham số được chọn.
+\item \textbf{Đôi khi tụt.} QSVM chốt có 1/10 seed tụt xuống 0,618; ở 4.320 dòng bất ổn hơn. Nguyên nhân là
+  bước chọn siêu tham số, giống lỗi từng gặp ở SVM-RBF cổ điển.
+\item \textbf{Vai trò của vướng víu phụ thuộc cấu hình} (mục trước); không khái quát thành ``vướng víu luôn giúp''.
+\item \textbf{Mô phỏng được bằng cổ điển.} Không có ưu thế lượng tử về tính toán; giá trị nằm ở thực nghiệm
+  phần cứng và so sánh có kiểm soát.
+\item \textbf{Một bộ dữ liệu.} Đã kiểm hai cách chia (thời gian, ngẫu nhiên) nhưng chưa kiểm trên dữ liệu khác.
+\end{enumerate}
+
+\section{Phương án chốt}\label{sec:lock}
+
+Bản khóa đầu (17/10/2026, 23:05) dùng trọng số $w^4$. Kiểm tra độ vững 10 seed sau đó cho thấy ở $w^4$ bản bỏ CZ
+tốt hơn (0,765 so với 0,742), nên phần lượng tử không có vai trò. Ngày 18/10/2026, trước khi đụng vào tập kiểm
+tra, bản khóa được đổi sang $w^2$: cùng mức AP (0,741), CZ giảm dao động bốn lần. Lịch sử thay đổi ghi trong
+\f{runs/locked_design.json}; số đo train $w^4$ đã chạy (140 mạch) được giữ nhưng không dùng.
+
+\begin{table}[H]
+\centering\small
+\caption{Thiết kế đã khóa (\f{runs/locked_design.json}, bản 2).}
+\begin{tabularx}{\textwidth}{lL}
+\toprule
+Thành phần & Giá trị \\
+\midrule
+Mạch & 15 qubit, mỗi qubit $R_Y(a)R_Z(b)$, chuỗi CZ một lớp; đo cơ sở $X$, $Y$, $Z$; 4.096 shot \\
+Mã hóa & robust z, trọng số $w^2$ (sàn 0,1), $s = 2$, RY xích đạo, feature mạnh vào RY \\
+Phép đo dùng & 45 giá trị đơn qubit + 42 tương quan láng giềng \\
+Mô hình & SVM kernel Gauss; $\gamma, C$ chọn bằng kiểm định tiến theo thời gian;
+  tổ hợp 25 mô hình bootstrap \\
+Train & 360 gian lận + 2.160 hợp lệ (\f{runs/samples/time_split_seed42_v2_legit2160.csv}) \\
+Test & 75 gian lận + 1.500 hợp lệ có trọng số (cùng file) \\
+Đối thủ & Random forest, logistic, SVM-RBF trên cùng dòng; QSVM bỏ CZ; QSVM lý tưởng \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Lần chạy đầy đủ.} Hai bước, chạy lại được từ chỗ dừng. (1) Train: 2.520 giao dịch $\times$ 3 =
+7.560 mạch dữ liệu (đang chạy, \f{runs/qi/tuna17-locked-train-w2}). (2) Test: 1.575 giao dịch $\times$ 3 =
+4.725 mạch, chỉ chạy khi nhóm quyết định chấm test. Tổng ước tính 17--28 giờ trên Tuna-17 tùy tải chip.
+\begin{verbatim}
+venv-qi/Scripts/python scripts/qi_run.py --run tuna17-locked-train-w2 --qubits 15
+  --layers ry-rz --angle-scale 2 --order auc --ry-equator --weight-power 2
+  --samples runs/samples/time_split_seed42_train2520.csv
+  --bit-order --readout-cal 50
+\end{verbatim}
+
+\paragraph{Chấm test, một lần.} Sau khi đo xong: QSVM huấn luyện và dự đoán hoàn toàn bằng số đo chip
+(thô và sửa lỗi đọc); QSVM lý tưởng; QSVM bỏ CZ (lý tưởng); random forest, logistic, SVM-RBF trên đúng
+các dòng. Báo cáo AP, AUC, số gian lận trong $N$ cảnh báo, khoảng tin cậy bootstrap và hiệu số theo cặp.
+
+\paragraph{Luận điểm đặt trước, theo kết quả.}
+\begin{itemize}
+\item Nếu khoảng tin cậy hiệu số QSVM chip $-$ random forest chứa 0: ``QSVM trên phần cứng ngang
+  random forest; khác biệt không có ý nghĩa thống kê.''
+\item Nếu QSVM chip vượt SVM-RBF với khoảng tin cậy không chứa 0: ``vượt SVM cổ điển cùng điều kiện.''
+\item Chỉ nói ``vượt random forest'' nếu khoảng tin cậy theo cặp nằm hẳn trên 0.
+\item Kết quả test được báo cáo nguyên trạng, kể cả khi kém hơn valid; thiết kế không được sửa sau đó.
+\end{itemize}
+
+\section{Tái lập}
+
+\begin{tabularx}{\textwidth}{lL}
+\toprule
+Script & Vai trò \\
+\midrule
+\f{encoding.py} & Mã hóa 30 feature, chuỗi cổng chung cho mọi chip \\
+\f{qi_run.py} & Gửi mạch lên Quantum Inspire, giữ hàng đợi, chạy lại từ chỗ dừng \\
+\f{kernel_lab.py} & Mô phỏng (vector trạng thái và công thức giải tích), kernel, chọn siêu tham số \\
+\f{compare_seeds.py}, \f{ensembles.py} & So sánh nhiều seed, tổ hợp, đối chứng CZ \\
+\f{classical_baseline.py} & Mô hình cổ điển, kiểm định tiến theo thời gian \\
+\f{eval_hw_valid.py} & Chấm bằng số đo chip, sửa lỗi đọc, hiệu số theo cặp \\
+\f{ideal_reference.py} & Tính lý tưởng cho các mạch đã gửi \\
+\bottomrule
+\end{tabularx}
+
+\begin{thebibliography}{9}
+\bibitem{dalpozzolo2015} A. Dal Pozzolo, O. Caelen, R. A. Johnson, G. Bontempi.
+  Calibrating probability with undersampling for unbalanced classification.
+  \emph{2015 IEEE Symposium Series on Computational Intelligence (SSCI)}, tr. 159--166, 2015.
+  DOI: 10.1109/SSCI.2015.33.
+\bibitem{havlicek2019} V. Havlíček và cộng sự. Supervised learning with quantum-enhanced feature spaces.
+  \emph{Nature} 567, 209--212, 2019.
+\bibitem{huang2021} H.-Y. Huang và cộng sự. Power of data in quantum machine learning.
+  \emph{Nature Communications} 12, 2631, 2021. DOI: 10.1038/s41467-021-22539-9.
+\bibitem{bowles2024} J. Bowles, S. Ahmed, M. Schuld. Better than classical? The subtle art of
+  benchmarking quantum machine learning models. arXiv:2403.07059, 2024.
+\end{thebibliography}
+
+\end{document}
