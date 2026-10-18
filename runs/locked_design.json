@@ -158,6 +158,14 @@
    "control": "equal-weight rank average of the two best classical models by CV AP",
    "success": "pooled CV AP of QSVM + partner > the classical pair by more than 1 SE, and on valid AP and caught_amount@50/@100 not lower than the classical pair",
    "reported_either_way": "yes; a failed test is reported as a result"
+  },
+  "phase1_result": {
+   "written": "2026-10-19T02:05:00",
+   "file": "runs/shot_budget_s0-2.csv, runs/shot_budget_s0-2.txt",
+   "decision_by_rule": "XY at 64 shots (0.65 USD per transaction on Rigetti): pooled CV AP 0.777 >= bar 0.771 (noiseless XYZ 0.803 - 1 SE)",
+   "confirmation_on_valid": "failed: XY configs reach valid AP 0.65-0.69 vs 0.75 for XYZ; caught_amount@50 5,584 at 64 shots vs 7,756 for XYZ. The 1-SE bar (SE 0.032 from 9 fold APs) was too loose to separate XY from XYZ on the folds",
+   "other_findings": "XYZ keeps valid AP 0.744-0.752 and caught_amount@50/@100 at every shot level down to 64 (0.98 USD per transaction, 6.2x cheaper than 4,096 shots); Z only (classical products, not eligible) reaches 0.749-0.753",
+   "amendment_post_hoc": "phases 2 and 3 are run twice: with the pre-registered decision (XY, 64 shots) and, labelled post hoc, with the cheapest XYZ config (XYZ, 64 shots), chosen after seeing valid"
   }
  }
 }

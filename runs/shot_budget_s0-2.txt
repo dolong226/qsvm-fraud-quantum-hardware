@@ -1,0 +1,30 @@
+train: 6767 rows sampled in 52 s
+valid: 56957 rows sampled in 433 s
+[Parallel(n_jobs=3)]: Using backend LokyBackend with 3 concurrent workers.
+[Parallel(n_jobs=3)]: Done  12 tasks      | elapsed:  3.6min
+[Parallel(n_jobs=3)]: Done  63 out of  63 | elapsed: 18.7min finished
+63 fits in 1123 s
+noiseless XYZ pooled CV AP 0.803, 1-SE bar 0.771
+subset shots  circuits  usd_rigetti  cv_ap  within_1se  valid_ap  valid_ap_sd  caught@50  caught@100
+    XY    64         2        0.654  0.777        True     0.652        0.021   5583.750    7428.163
+    XY   128         2        0.709  0.793        True     0.675        0.007   6983.163    7431.410
+    XY   256         2        0.818  0.800        True     0.685        0.012   7431.153    7431.410
+    XY   512         2        1.035  0.801        True     0.692        0.006   7108.793    7539.940
+    XY  1024         2        1.470  0.797        True     0.687        0.009   7430.640    7432.410
+    XY   inf         2        4.082  0.797        True     0.692        0.005   6814.280    7432.410
+    XY  4096         2        4.082  0.802        True     0.686        0.001   6813.767    7432.410
+   XYZ    64         3        0.982  0.774        True     0.752        0.004   7755.743    7757.000
+   XYZ   128         3        1.063  0.786        True     0.751        0.006   7756.000    7757.000
+   XYZ   256         3        1.226  0.789        True     0.749        0.004   7756.000    7756.667
+   XYZ   512         3        1.553  0.803        True     0.744        0.017   7755.230    7757.000
+   XYZ  1024         3        2.206  0.786        True     0.747        0.004   7755.230    7757.000
+   XYZ   inf         3        6.122  0.803        True     0.746        0.003   7755.230    7757.000
+   XYZ  4096         3        6.122  0.791        True     0.745        0.003   7755.230    7757.000
+     Z    64         1        0.327  0.765       False     0.751        0.002   7755.743    7757.000
+     Z   128         1        0.354  0.774        True     0.753        0.002   7756.000    7757.000
+     Z   256         1        0.409  0.774        True     0.753        0.005   7756.000    7756.667
+     Z   512         1        0.518  0.775        True     0.750        0.004   7755.230    7757.000
+     Z  1024         1        0.735  0.782        True     0.751        0.003   7755.230    7757.000
+     Z   inf         1        2.041  0.795        True     0.750        0.002   7755.230    7757.000
+     Z  4096         1        2.041  0.785        True     0.749        0.002   7755.230    7757.000
+decision (pre-registered rule): XY at 64 shots, 0.65 USD per transaction
