@@ -39,6 +39,8 @@ Số liệu hiệu chuẩn Baihua và Dongling lúc chạy nằm ở `../quafu/*
 
 ## Kết quả mô phỏng
 
+Bảng so sánh tổng mọi feature map lượng tử và mô hình cổ điển theo khóa v3: `summary_v3.md`. File này do `scripts/summary_table.py` sinh tự động khi brickwork và ZZ lưới mở rộng chạy xong; muốn sinh lại thì chạy `scripts/summary_table.py --out runs/summary_v3.md`.
+
 Mọi kết quả chấm trên toàn bộ `valid.csv` (56.957 dòng, 57 gian lận), với 360 gian lận + 2.160 hợp lệ của train cho mỗi seed, trừ khi ghi khác.
 
 | Thí nghiệm | File | Script |
