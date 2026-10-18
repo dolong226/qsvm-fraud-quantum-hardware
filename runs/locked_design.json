@@ -181,10 +181,11 @@
   "question": "does a data-dependent interaction (as in the ZZ feature map) make entanglement useful, where the fixed CZ chain did not (CZ 0.748 vs no CZ 0.752, v3)",
   "variant": "same encoding and local layer RY(a_k) RZ(b_k) as the locked design; the CZ chain is replaced by RZZ(phi_k) = exp(-i phi_k/2 Z_k Z_k+1) on the 14 chain edges, phi_k = lam * (pi - a_k)(pi - a_k+1) as in the ZZ feature map, with the RY angles a in (0, pi); same 87 observables, same kernel, bagging x25, one-standard-error rule",
   "lam": "chosen on time-forward folds only, grid {0.25, 0.5, 1}: per lam the (g, C) pick by the 1-SE rule; then among lam within one SE (pooled fold APs) of the best, the smallest lam",
-  "simulation": "exact statevector (2^15 amplitudes per row) rotated into each basis; checked against the CZ design at phi = pi (RZZ(pi) equals CZ up to local Z rotations)",
+  "simulation": "exact statevector (2^15 amplitudes per row) rotated into each basis; code check: RZZ(-pi/2) on every chain edge followed by RZ(deg_k * pi/2) on each qubit reproduces the CZ design (CZ = e^{i pi/4} RZ(pi/2) x RZ(pi/2) RZZ(-pi/2))",
   "seeds": "0-9, same rows as v3",
   "comparisons": "paired by seed with the no-entanglement design (noCZ) and with the locked CZ design, on full valid.csv",
   "success": "entanglement is said to help only if the RZZ variant has higher valid AP than noCZ on at least 9 of 10 seeds (one-sided sign test p = 0.011) and a positive mean paired difference; otherwise reported as not helping",
-  "chip_cost": "each RZZ is CX-RZ-CX (2 CZ + single-qubit gates on Tuna-17), 28 CZ per circuit instead of 14"
+  "chip_cost": "each RZZ is CX-RZ-CX (2 CZ + single-qubit gates on Tuna-17), 28 CZ per circuit instead of 14",
+  "corrected": "2026-10-19T02:40, before any run: the code-check line first said RZZ(pi) equals CZ, which is wrong; CZ corresponds to RZZ(-pi/2) plus local RZ(pi/2)"
  }
 }
