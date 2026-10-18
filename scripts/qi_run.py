@@ -205,10 +205,24 @@ def all_circuits(args, config, samples):
     return circuits
 
 
+def brickwork_inputs(theta, config):
+    """Inputs of the lead's brickwork ZZ from the encoded angles: x = c * (pi/2 + arctan(u/s)), where
+    arctan(u/s) = theta - pi/2 on RY-equator slots and theta / 2 elsewhere (scripts/lead_brickwork.py)."""
+    slots = set(config["encoding"].get("ry_equator_slots") or [])
+    t = np.array([theta[i] - np.pi / 2 if i in slots else theta[i] / 2 for i in range(len(theta))])
+    return config["bandwidth"] * (np.pi / 2 + t)
+
+
 def data_circuit(theta, n, basis, config, key):
     """The locked family comes from the team framework (quantum_kernel_team.QuantumKernel, the lead's
-    template), exported as OpenQASM; older exploratory designs keep encoding.gate_ops."""
+    template), exported as OpenQASM; older exploratory designs keep encoding.gate_ops.
+    config["design"] == "brickwork_zz" (16 qubits, config["bandwidth"] = c) runs the lead's brickwork."""
     layers, entangle = config.get("layers"), config.get("entangle", True)
+    if config.get("design") == "brickwork_zz":
+        qk = QuantumKernel(n).brickwork_zz(brickwork_inputs(theta, config)).add_basis(basis)
+        qc = QuantumCircuit.from_qasm_str(qk.to_qasm())
+        qc.name = key
+        return qc
     if entangle and layers in ([["ry", "rz"]], [["ry"]]):
         qc = QuantumCircuit.from_qasm_str(QuantumKernel(n).locked_design(theta).add_basis(basis).to_qasm())
         qc.name = key
@@ -218,7 +232,8 @@ def data_circuit(theta, n, basis, config, key):
 
 def to_chip(qc, backend, chain):
     out = transpile(qc, backend=backend, initial_layout=chain, optimization_level=0, seed_transpiler=0)
-    want = qc.count_ops().get("cz", 0)
+    ops = qc.count_ops()
+    want = ops.get("cz", 0) + ops.get("cx", 0)                 # each CX becomes one CZ on the chip
     if out.count_ops().get("cz", 0) != want:
         raise RuntimeError(f"{qc.name}: transpiler changed the CZ count, chain is not respected")
     return out

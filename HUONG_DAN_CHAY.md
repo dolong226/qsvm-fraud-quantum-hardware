@@ -242,6 +242,17 @@ Bước 1 gồm 1.500 mạch, khoảng 3–4 giờ. Bước 2 in AP có trọng 
 
 Nếu chưa có `--valid-run`, script vẫn chạy nhưng chỉ để kiểm tra code: mô hình học trên số đo chip sẽ chấm trên đặc trưng lý tưởng của valid. Thử ngày 18/10 với 697 dòng train đã đo: chip 0,738, lý tưởng 0,740, hiệu −0,001 [−0,009; +0,003].
 
+### 6.5. Chạy brickwork ZZ của trưởng nhóm trên Tuna-17 (khi cần)
+
+`qi_run.py` dựng được mạch brickwork ZZ (16 qubit) từ khung chung. Đầu vào tính lại từ các góc đã mã hóa: x = c·(π/2 + arctan(u/s)). Đã kiểm tra trùng với `scripts/lead_brickwork.py`, sai lệch 2×10⁻¹⁶. Cách tạo một lần chạy:
+
+1. Tạo `runs/qi/<tên>/`, chép `config.json` của `tuna17-locked-train-w2` vào.
+2. Thêm hai khóa: `"design": "brickwork_zz"` và `"bandwidth": c`. Lấy c đã chọn trong `runs/lead_brickwork_s0-2.csv`.
+3. Thay `"chain"` bằng một đường đi 16 qubit trên Tuna-17. Chip có đường đi 17 qubit, ví dụ 1–0–2–4–8–5–3–6–9–12–15–16–14–11–13–10–7; bỏ một đầu và tránh các qubit đang lỗi theo `qi_health.py`.
+4. Chạy `qi_run.py --run <tên> --samples <file mẫu> --bit-order --readout-cal 50` như các lần khác.
+
+Script kiểm tra số CZ sau biên dịch: mỗi CX thành đúng một CZ, nên mạch 30 CX phải ra đúng 30 CZ, không có SWAP.
+
 ## 7. Chạy trên Baihua (Quafu SQCLab)
 
 ```bash
