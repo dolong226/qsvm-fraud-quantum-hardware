@@ -203,7 +203,12 @@
   "protocol": "seeds 0-9, same rows as v3. On each time-forward fold, alpha is optimized on the fold's training blocks only, then (g, C) by the 1-SE rule and AP on the test block, exactly as the locked design. For valid, alpha is optimized on all training rows of the seed, then 25 bootstrap QSVMs",
   "success": "the optimized kernel is said to improve the QSVM only if (1) pooled CV AP (10 seeds x 3 folds) exceeds the locked design by more than one standard error of the paired fold differences and (2) valid AP is higher than the locked design on at least 8 of 10 seeds (one-sided sign test p = 0.055); otherwise reported as not improving",
   "reported_either_way": "yes, including the learned alpha (which features the kernel up- or down-weights)",
-  "clarified": "2026-10-19T02:35, before any result: the first time-forward fold has about 1,008 training rows, fewer than 1,200; the alignment then uses all of that fold's rows"
+  "clarified": "2026-10-19T02:35, before any result: the first time-forward fold has about 1,008 training rows, fewer than 1,200; the alignment then uses all of that fold's rows",
+  "result": {
+   "written": "2026-10-19T04:05:00",
+   "files": "runs/kernel_opt_s0-9.csv, runs/kernel_opt_s0-9.txt",
+   "outcome": "criterion NOT MET. Alignment rose 0.50 -> 0.55 on every seed, but valid AP 0.7422 +- 0.0061 vs locked 0.7479 (optimized higher on 2/10 seeds); pooled CV AP 0.8074 vs 0.8089 (paired diff -0.0015, SE 0.0056)"
+  }
  },
  "timestamps_note": "On 2026-10-19 at 03:25 the 'written' times of economic_plan, entanglement_plan and kernel_optimization_plan (and their results) were corrected to the git commit times of the commits that added them; the first versions carried estimated times, some of them later than the commits. The git history is the reference."
 }

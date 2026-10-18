@@ -153,7 +153,7 @@ Sau lớp cục bộ, qubit $k$ có vector Bloch $(x_k,y_k,z_k)$. Với chuỗi 
 \textbf{Vận hành có kiểm soát}
 \begin{itemize}
 \item \hl{Cổng chất lượng} dựa trên định lý: 17/10 phát hiện Tuna-17 xuống cấp, \hl{1.045 mạch} bị tách riêng, đo lại từ đầu
-\item \hl{64 shot} thay 4.096: giữ nguyên chất lượng, chi phí \hl{6,12 \(\to\) 0,98 USD}/giao dịch (mô phỏng shot chính xác)
+\item \hl{1.024 shot} thay 4.096: giữ nguyên chất lượng \hl{trên dữ liệu chip thật}, chi phí \hl{6,12 \(\to\) 2,21 USD}/giao dịch
 \item Đo chất lượng từng qubit: đảo chiều chuỗi để feature mạnh nằm trên qubit tốt \(\Rightarrow\) \hl{+0,006 AP}, 10/10 seed (mô phỏng nhiễu đo từ chip)
 \end{itemize}
 \end{columns}
@@ -167,7 +167,8 @@ Sau lớp cục bộ, qubit $k$ có vector Bloch $(x_k,y_k,z_k)$. Với chuỗi 
 \begin{itemize}
 \item 15 qubit, 4.096 shot/mạch, \hl{5.520 mạch} dùng được
 \item $\expv{Z},\expv{ZZ}$ chip so với lý thuyết: \hl{$r\approx0{,}99$}
-\item AP từ số đo chip = AP lý tưởng\\(98 dòng valid, hiệu $-0{,}000$)
+\item \hl{Học từ số đo chip} (1.313 giao dịch): AP trên CV \hl{0,8709}, lý tưởng 0,8706
+\item AP từ số đo chip = AP lý tưởng (98 dòng valid)
 \end{itemize}
 \column{0.5\textwidth}
 \textbf{Baihua} (BAQIS, 156 qubit)
@@ -201,7 +202,7 @@ Baihua & 30 & 0,962 & 0,951 & \hl{0,949} & 0,950 \\
 \item $\expv{Z}$, $\expv{ZZ}$: \hl{$r=0{,}986$} trên toàn bộ lần đo chính
 \item Ổn định suốt lần đo: $\expv{Z}$ giữ $r=0{,}99$ ở cả 6 đoạn thời gian
 \item $\expv{Y}$, $\expv{XX}$ có $r$ thấp vì giá trị đúng gần như không đổi (độ lệch chuẩn 0,045 và 0,013, ngang nhiễu shot), \emph{không} vì chip hỏng: định lý cho biết trước điều này
-\item Mô phỏng với nhiễu đo từ chip: mất \hl{khoảng 0,002 AP}
+\item Học từ chính các số đo này: AP trên CV \hl{0,8709}, bằng lý tưởng 0,8706
 \end{itemize}
 \end{columns}
 \src{Tuna-17, train của khóa hiện tại, đã hiệu chỉnh lỗi đọc; scripts/paper\_figures.py, qubit\_mapping.py}
@@ -216,7 +217,7 @@ Baihua & 30 & 0,962 & 0,951 & \hl{0,949} & 0,950 \\
 Features vào mạch & 4 (nén PCA) & \hl{30} (thông tin chủ yếu ở 15 features mạnh) \\
 Số giao dịch & 150 & \hl{2.520 học, 56.957 chấm} \\
 Phần cứng & chip thật & Tuna-17 (\hl{5.520 mạch}), Baihua \hl{30 qubit} \\
-Lên chip & \warn{PR-AUC tụt 0,73 $\to$ 0,62} & \hl{chưa thấy tụt} (98 dòng valid; Baihua 60 mẫu; mô phỏng nhiễu chip $-0{,}002$) \\
+Lên chip & \warn{PR-AUC tụt 0,73 $\to$ 0,62} & \hl{không tụt} khi học trên chip: CV 0,8709 so với 0,8706 (1.313 giao dịch); 98 dòng valid; Baihua 60 mẫu \\
 Kiểm chứng số đo chip & không & định lý dạng đóng, từng số đo \\
 Phân tích kinh tế & không & tiền chặn được, USD/giao dịch, hòa vốn \\
 \bottomrule
@@ -329,9 +330,9 @@ Thí nghiệm & Phát hiện \\
 Bỏ chuỗi CZ (không entanglement) & cùng mức: 0,752 so với 0,748 \\
 Tương tác \textbf{phụ thuộc dữ liệu} $R_{ZZ}$ thay CZ (tinh thần ZZ) & không cải thiện: thắng 1/10 seed \\
 Bỏ 15 features ô $R_Z$ / bỏ 15 features ô $R_Y$ & 0,749 / 0,05: thông tin nằm ở \hl{15 features mạnh} \\
-Giảm shot 4.096 \(\to\) 64 & \hl{giữ nguyên chất lượng}, chi phí giảm 6,2 lần \\
+Giảm shot (rút từ số đo chip thật) & giữ chất lượng đến \hl{1.024 shot} (rẻ hơn 2,8 lần); 64 shot mất 0,022 \\
 Rò rỉ nhãn trong CV (fit lại theo fold) & không đáng kể: $+0{,}004$ trên CV, valid không đổi \\
-Tối ưu tham số kernel (như giải ba Fujitsu) & đang chạy \\
+Tối ưu tham số kernel (như giải ba Fujitsu) & alignment tăng, AP không: thắng 2/10 seed \\
 \bottomrule
 \end{tabular}
 \vspace{0.8em}
@@ -365,7 +366,7 @@ Rừng ngẫu nhiên & 7.431 & 7.759 \\
 \vspace{0.8em}
 \begin{block}{Điều kiện hòa vốn}
 \[\Delta A \;\ge\; K\cdot p\]
-$\Delta A$: tiền chặn thêm so với cổ điển; $K$: số giao dịch chấm bằng lượng tử; $p$: chi phí mỗi giao dịch, hiện \warn{6,12 USD} (3 mạch, 4.096 shot, Amazon Braket), \hl{0,98 USD} với 64 shot không mất chất lượng.
+$\Delta A$: tiền chặn thêm so với cổ điển; $K$: số giao dịch chấm bằng lượng tử; $p$: chi phí mỗi giao dịch, hiện \warn{6,12 USD} (3 mạch, 4.096 shot, Amazon Braket), \hl{2,21 USD} với 1.024 shot, không mất chất lượng trên chip thật.
 Xếp lại danh sách ngắn bằng QSVM lời bằng xếp lại bằng SVM-RBF (miễn phí) \(\Rightarrow\) \textbf{chưa có lợi thế kinh tế}.
 \end{block}
 \end{frame}
@@ -376,13 +377,13 @@ Xếp lại danh sách ngắn bằng QSVM lời bằng xếp lại bằng SVM-RB
 \item \textbf{Chỗ cho lượng tử}: \hl{chấm lại danh sách ngắn} $K$ giao dịch nghi ngờ nhất, trong quy trình chịu được độ trễ (kiểm duyệt đơn trước khi giao hàng).
 \item \textbf{Điều kiện}: chi phí mỗi giao dịch $p$ giảm, hoặc tiền chặn thêm $\Delta A$ tăng.
 \begin{itemize}
-\item mạch của đội nông (độ sâu 5, 3 mạch/giao dịch, 64 shot) \(\Rightarrow\) $p$ thấp nhất có thể trên phần cứng hiện tại;
+\item mạch của đội nông (độ sâu 5, 3 mạch/giao dịch, 1.024 shot) \(\Rightarrow\) $p$ thấp nhất có thể trên phần cứng hiện tại;
 \item đã chạy 30 qubit \(\Rightarrow\) mở rộng thêm đặc trưng không cần mạch sâu hơn.
 \end{itemize}
 \end{enumerate}
 \vspace{0.5em}
 \begin{block}{Ngưỡng cần vượt}
-Hôm nay \warn{chưa có lợi thế kinh tế}. Đội đo được chính xác \hl{ngưỡng}: với $K=200$ và $p\approx1$ USD, phần lượng tử phải chặn thêm khoảng \hl{200 đơn vị tiền mỗi lượt}.
+Hôm nay \warn{chưa có lợi thế kinh tế}. Đội đo được chính xác \hl{ngưỡng}: với $K=200$ và $p\approx2{,}21$ USD, phần lượng tử phải chặn thêm khoảng \hl{440 đơn vị tiền mỗi lượt}.
 \end{block}
 \end{frame}
 
@@ -429,7 +430,7 @@ Repo GitHub của đội (mã, dữ liệu chip thô, nhật ký quyết định
 \begin{itemize}
 \item \hl{Chạy thật} trên 2 chip lượng tử: \hl{5.520 mạch} 15 qubit (Tuna-17), \hl{30 qubit không SWAP} (Baihua), đủ 30 đặc trưng.
 \item \hl{Kiểm chứng được}: định lý dạng đóng cho biết chip phải đo ra gì; chip khớp ($r=0{,}986$), phát hiện được cả lúc chip hỏng.
-\item \hl{Kỹ thuật phần cứng}: không vòng lặp trên chip, 64 shot (chi phí giảm \hl{6,2 lần}), chọn qubit theo chất lượng.
+\item \hl{Kỹ thuật phần cứng}: không vòng lặp trên chip, 1.024 shot (chi phí giảm \hl{2,8 lần}, kiểm trên dữ liệu chip), chọn qubit theo chất lượng.
 \item So với công trình gần nhất 2026: 30 features so với 4, \hl{chưa thấy mất chất lượng khi lên chip}.
 \item \hl{Mạch tốt nhất} trong các feature map có entanglement chạy được trên chip; gần bằng cổ điển tốt nhất (khác biệt không có ý nghĩa thống kê).
 \item Đo được chính xác điều kiện để lượng tử có lợi thế kinh tế; hôm nay chưa đạt, và đội không tuyên bố ưu thế lượng tử.

@@ -1,0 +1,21 @@
+1313 train rows measured on Tuna-17 (186 fraud); time-forward CV, 1-SE rule
+noiseless (closed form)      CV AP 0.8706  (g=0.25, C=0.1)
+Tuna-17, 4096 shots, rep 0  CV AP 0.8709  (g=0.25, C=0.1), r(<Z>) 0.986
+Tuna-17, 1024 shots, rep 0  CV AP 0.8714  (g=0.25, C=0.1), r(<Z>) 0.983
+Tuna-17, 1024 shots, rep 1  CV AP 0.8700  (g=0.25, C=0.1), r(<Z>) 0.983
+Tuna-17, 1024 shots, rep 2  CV AP 0.8657  (g=1, C=1), r(<Z>) 0.983
+Tuna-17,  256 shots, rep 0  CV AP 0.8363  (g=0.25, C=0.1), r(<Z>) 0.970
+Tuna-17,  256 shots, rep 1  CV AP 0.8606  (g=0.5, C=1), r(<Z>) 0.970
+Tuna-17,  256 shots, rep 2  CV AP 0.8721  (g=0.25, C=0.1), r(<Z>) 0.969
+Tuna-17,   64 shots, rep 0  CV AP 0.8267  (g=0.25, C=0.1), r(<Z>) 0.926
+Tuna-17,   64 shots, rep 1  CV AP 0.8620  (g=0.25, C=0.1), r(<Z>) 0.923
+Tuna-17,   64 shots, rep 2  CV AP 0.8582  (g=0.25, C=0.1), r(<Z>) 0.925
+
+mean over subsamples:
+                  cv_ap     r_Z
+source    shots                
+Tuna-17   64     0.8490  0.9245
+          256    0.8563  0.9699
+          1024   0.8691  0.9827
+          4096   0.8709  0.9859
+noiseless 0      0.8706  1.0000

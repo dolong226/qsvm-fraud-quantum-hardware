@@ -1,0 +1,27 @@
+ seed  align_locked  align_opt  gamma_rel   C  valid_ap  valid_ap_locked
+    0        0.4916     0.5364       0.25 0.1    0.7454           0.7480
+    1        0.4836     0.5270       0.25 1.0    0.7504           0.7420
+    2        0.5041     0.5495       0.25 0.1    0.7370           0.7465
+    3        0.5168     0.5644       0.25 0.1    0.7412           0.7483
+    4        0.5258     0.5695       0.25 0.1    0.7380           0.7485
+    5        0.5388     0.5810       0.25 0.1    0.7407           0.7497
+    6        0.4915     0.5265       0.25 0.1    0.7413           0.7478
+    7        0.4959     0.5361       0.25 0.1    0.7339           0.7491
+    8        0.5168     0.5567       0.25 0.1    0.7404           0.7510
+    9        0.5064     0.5527       0.25 1.0    0.7541           0.7478
+
+pooled CV AP: locked 0.8089, optimized 0.8074, paired diff -0.0015 (SE 0.0056)
+valid AP: optimized 0.7422 +- 0.0061, locked 0.7479; optimized higher on 2/10 seeds
+pre-registered criterion (CV diff > 1 SE and >= 8/10 valid wins): NOT MET
+
+mean learned alpha (lowest and highest):
+alpha_V6     0.875
+alpha_V1     0.928
+alpha_V20    0.934
+alpha_V19    0.951
+alpha_V5     0.955
+alpha_V2     1.734
+alpha_V7     1.764
+alpha_V16    1.839
+alpha_V11    1.979
+alpha_V3     2.007

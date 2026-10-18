@@ -60,8 +60,8 @@ các quantum kernel có entanglement chạy được trên chip (ZZ feature map 
 đạt cùng mức 0,752), dao động ít nhất giữa các lần rút mẫu học trong mọi mô hình, hơn SVM-RBF (0,715) và SVM đa thức (0,731), thấp hơn SVM tuyến tính (0,772), random forest (0,765), logistic regression (0,762) và
 XGBoost (0,757); các khoảng tin cậy bootstrap của chênh lệch với cổ điển đều chứa 0. Các quyết định được ghi lại kèm thời điểm, phần lớn trước khi xem kết quả; hai lần đổi thiết kế sau khi xem valid được công khai, và mọi
 đối chứng được báo cáo kể cả khi bất lợi: bản bỏ CZ đạt cùng mức, và thay CZ bằng tương tác $R_{ZZ}$ phụ thuộc dữ liệu (như ZZ feature map)
-còn kém hơn, nên entanglement không đóng góp vào chất lượng; đo riêng cơ sở $Z$ cũng đạt cùng mức. Về kinh tế, QSVM chặn được 63,4\% giá trị gian lận trong 100 cảnh báo đầu, bằng các mô hình cổ điển. Mô phỏng shot noise
-chính xác cho thấy chất lượng giữ nguyên khi giảm từ 4.096 xuống 64 shot, hạ chi phí phần cứng từ 6,12 xuống 0,98~USD mỗi giao
+còn kém hơn, nên entanglement không đóng góp vào chất lượng; đo riêng cơ sở $Z$ cũng đạt cùng mức. Về kinh tế, QSVM chặn được 63,4\% giá trị gian lận trong 100 cảnh báo đầu, bằng các mô hình cổ điển. Rút bớt shot từ số đo chip thật cho
+thấy chất lượng giữ nguyên khi giảm từ 4.096 xuống 1.024 shot, hạ chi phí phần cứng từ 6,12 xuống 2,21~USD mỗi giao
 dịch; tuy vậy, cả phương án lọc hai tầng lẫn ghép mô hình đều chưa tạo lợi thế kinh tế so với đối chứng cổ điển. Chúng tôi không
 tuyên bố quantum advantage; đóng góp là một quy trình có kiểm chứng để đưa QSVM họ ZZ lên phần cứng thật với đủ 30 features,
 cùng một phép đo định lượng về điều kiện để lượng tử có ý nghĩa kinh tế.
@@ -113,7 +113,7 @@ chip, và giải thích vai trò của từng cổng.
 \item \textbf{Đánh giá có kiểm soát}: cùng dữ liệu, cùng quy tắc chọn siêu tham số, nhiều seed, đối chứng cổ điển và lượng tử; kế hoạch
 đánh giá được ghi trước khi xem kết quả, và các kết quả bất lợi được báo cáo nguyên trạng.
 \item \textbf{Phân tích kinh tế định lượng}: số tiền chặn được, chi phí phần cứng theo bảng giá công khai, điều kiện hòa vốn, và một
-phép đo ngân sách shot cho thấy chi phí giảm 6,2 lần không mất chất lượng.
+phép đo ngân sách shot trên dữ liệu chip thật cho thấy chi phí giảm 2,8 lần không mất chất lượng.
 \end{enumerate}
 
 \subsection{Góc nhìn của đội}
@@ -177,7 +177,8 @@ quy mô và mức mất mát khi lên chip (Bảng~\ref{tab:compare}) \\
 Features vào mạch & không công bố & 4 (nén bằng PCA) & \textbf{30, đủ cả} \\
 Số giao dịch & không công bố & 150 & \textbf{2.520 học, 56.957 chấm} \\
 Phần cứng & máy mô phỏng 39 qubit & chip thật (không nêu tên) & \textbf{Tuna-17, hàng nghìn mạch; Baihua 30 qubit} \\
-Chip so với mô phỏng & -- & \textbf{tụt 0,73 $\to$ 0,62} & \textbf{chưa thấy tụt} trong các phép thử đã có (98 dòng valid, khóa v1; Baihua 60 mẫu; mục~\ref{sec:e2e}) \\
+Chip so với mô phỏng & -- & \textbf{tụt 0,73 $\to$ 0,62} & \textbf{không tụt} khi học trên số đo chip: AP trên CV 0,8709 so với 0,8706 lý tưởng (1.313 giao dịch); 98 dòng valid; Baihua 60 mẫu
+(mục~\ref{sec:e2e}, Bảng~\ref{tab:chipshots}) \\
 Tối ưu kernel & có (theo tên đề tài) & so 3 feature map & bandwidth; tối ưu tham số góc (mục~\ref{sec:kta}) \\
 Đánh giá bởi doanh nghiệp & có (một công ty bảo hiểm, không công bố chi tiết) & không & không; thay vào đó mọi số liệu kiểm chứng được (mục Tái lập) \\
 Phân tích kinh tế & không công bố & không & tiền chặn được, chi phí theo giao dịch, hòa vốn \\
@@ -724,8 +725,9 @@ Học từ đội giải ba Fujitsu (``optimized quantum kernels'') và Hubregts
 bên trong góc quay ($a=\pi/2+\arctan(\alpha_ju_j/s)$, $b=2\arctan(\alpha_ju_j/s)$; $\alpha=1$ là mạch đã khóa) và tối ưu 30 hệ số này bằng
 \emph{centered kernel-target alignment} trên dữ liệu học, có phạt $L_2$ trên $\log\alpha$. Mạch và chi phí chip không đổi. Kế hoạch ghi trước
 (\f{kernel_optimization_plan}): trên mỗi time-forward fold, $\alpha$ chỉ học trên các khối học của fold; tối ưu được coi là có ích nếu AP gộp trên CV
-vượt mạch đã khóa hơn một sai số chuẩn \emph{và} AP valid cao hơn ở ít nhất 8/10 seed. \textbf{Kết quả: đang chạy}
-(\f{scripts/kernel_opt.py}).
+vượt mạch đã khóa hơn một sai số chuẩn \emph{và} AP valid cao hơn ở ít nhất 8/10 seed. \textbf{Kết quả: không đạt} (\f{scripts/kernel_opt.py}).
+Alignment tăng như thiết kế (0,50 lên 0,55), nhưng AP valid $0{,}742\pm0{,}006$ so với 0,748, cao hơn chỉ ở 2/10 seed; CV chênh $-0{,}002$ (SE 0,006).
+Tối ưu alignment không đồng nghĩa tối ưu AP trên dữ liệu rất mất cân bằng.
 
 \subsection{Quá trình thiết kế}
 
@@ -804,6 +806,7 @@ Phép thử & Thiết lập & Kết quả \\
 Tuna-17, phía dự đoán & Bản khóa $w^4$, học trên lý tưởng, chấm 98 dòng valid (11 gian lận, có trọng số) đo trên chip & AP chip 0,737 = lý tưởng 0,737; hiệu số $-0{,}000$ [$-0{,}002$; 0,000] \\
 Tuna-17, phía học (kiểm tra code) & Học trên 697 dòng train đo trên chip, chấm đặc trưng lý tưởng của toàn valid & AP 0,738 so với 0,740 khi học trên lý tưởng; hiệu $-0{,}001$ [$-0{,}009$; 0,003] \\
 Baihua 30 qubit & 60 dòng train, kernel leave-one-out & AUC chip 0,949 (hiệu chỉnh đọc 0,950), lý tưởng 0,950 \\
+\textbf{Tuna-17, học trên chip (1.313 giao dịch)} & Mạch khóa v3, CV theo thời gian trên các dòng train đã đo (186 gian lận) & \textbf{AP CV 0,8709 (chip) so với 0,8706 (lý tưởng)}; Bảng~\ref{tab:chipshots} \\
 \textbf{Tuna-17, học và chấm hoàn toàn trên chip} & 2.520 dòng train + 500 dòng valid (57 gian lận), kế hoạch \f{chip_evaluation_plan} & \textbf{đang đo} \\
 \bottomrule
 \end{tabularx}
@@ -857,7 +860,7 @@ Theo bảng giá Amazon Braket (truy cập 18/10/2026)~\cite{braket}: 0,30 USD m
 chi phí là $3(0{,}30+S\,p)$: 6,12 USD (Rigetti Cepheus, $p=0{,}000425$, $S=4.096$), 18,72 USD (IQM Garnet), và 983,94 USD (IonQ Forte). Tuna-17
 miễn phí nhưng chỉ cho mục đích phi thương mại~\cite{qiterms}, nên không dùng làm cơ sở chi phí. Chấm mọi giao dịch bằng lượng tử không hòa vốn:
 trên valid, tổng tiền gian lận khoảng 215 đơn vị trên 1.000 giao dịch, trong khi chấm 1.000 giao dịch tốn 6.120 USD với 4.096 shot, và vẫn
-980 USD với cấu hình rẻ nhất giữ được chất lượng (64 shot, mục~\ref{sec:shots}), kể cả khi QSVM bắt được mọi gian lận.
+2.210 USD với cấu hình rẻ nhất giữ được chất lượng trên chip thật (1.024 shot, mục~\ref{sec:shots}), kể cả khi QSVM bắt được mọi gian lận.
 
 \subsection{Phương án 1: ngân sách shot và cơ sở đo}\label{sec:shots}
 
@@ -898,7 +901,8 @@ Z (cổ điển) & 64 & 1 & 0,33 & 0,765 & 0,751 & 7.756 & 7.757 \\
 
 \paragraph{Kết quả, kể cả phần bất lợi.}
 \begin{enumerate}
-\item \textbf{XYZ giữ nguyên chất lượng tới 64 shot}: AP valid 0,752, số tiền chặn được không đổi; chi phí giảm từ 6,12 xuống 0,98 USD mỗi giao dịch (6,2 lần).
+\item \textbf{Trong mô phỏng chỉ có nhiễu shot, XYZ giữ nguyên chất lượng tới 64 shot}: AP valid 0,752, số tiền chặn được không đổi (0,98 USD mỗi
+giao dịch). Trên dữ liệu chip thật, mức này quá lạc quan (đoạn tiếp theo).
 Lý do: 87 features cùng đi vào một kernel Gaussian có bandwidth chọn theo trung vị khoảng cách, nên nhiễu độc lập trên từng feature bị trung bình hóa.
 \item \textbf{Quy tắc ghi trước chọn sai.} Quy tắc ``cấu hình rẻ nhất trong một sai số chuẩn của XYZ lý tưởng trên CV'' chọn XY ở 64 shot (0,65 USD). Valid
 \emph{không xác nhận}: XY chỉ đạt 0,65--0,69, kém XYZ khoảng 0,1. Nguyên nhân: sai số chuẩn trên 9 fold (0,032) quá rộng để phân biệt XY và XYZ trên train.
@@ -906,6 +910,33 @@ Chúng tôi báo cáo nguyên trạng; phân tích với XYZ 64 shot bên dướ
 \item \textbf{Đo riêng $Z$ cũng đạt 0,75.} Cơ sở $Z$ không chịu tác động của CZ, nên đây là features cổ điển; kết quả này khớp với đối chứng bỏ CZ
 (mục~\ref{sec:entanglement}).
 \end{enumerate}
+
+\paragraph{Kiểm chứng trên dữ liệu chip thật.} Mô phỏng ở trên chỉ có nhiễu shot. Để có đủ nhiễu thật (hệ số co, lỗi đọc và hiệu chỉnh của nó,
+qubit kém), chúng tôi rút ngẫu nhiên, không hoàn lại, $S$ shot trong 4.096 shot đã đo của từng mạch trên Tuna-17. Về thống kê, việc này giống hệt đo
+mạch đó với $S$ shot trên cùng chip, cùng thời điểm. Trên 1.313 giao dịch train đã đo (186 gian lận), mô hình học từ số đo chip được chấm bằng CV
+theo thời gian (\f{scripts/chip_shot_check.py}, 3 lần rút cho mỗi mức):
+
+\begin{table}[H]
+\centering\small
+\caption{Ngân sách shot trên dữ liệu chip thật (Tuna-17, 1.313 giao dịch, CV theo thời gian, quy tắc 1-SE).}
+\label{tab:chipshots}
+\begin{tabular}{lccc}
+\toprule
+Nguồn features & AP trên CV & $r(\expv{Z})$ với lý tưởng & USD/giao dịch \\
+\midrule
+Lý tưởng (công thức đóng) & 0,8706 & 1 & -- \\
+Tuna-17, 4.096 shot & \textbf{0,8709} & 0,986 & 6,12 \\
+Tuna-17, 1.024 shot & 0,8691 & 0,983 & 2,21 \\
+Tuna-17, 256 shot & 0,8563 & 0,970 & 1,23 \\
+Tuna-17, 64 shot & 0,8490 & 0,925 & 0,98 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hai kết luận. (i) \textbf{Học từ số đo chip thật cho AP bằng học từ giá trị lý tưởng} (0,8709 so với 0,8706), trên 1.313 giao dịch. (ii) Trên chip thật,
+chất lượng giữ đến \textbf{1.024 shot} (2,21 USD mỗi giao dịch, rẻ hơn 2,8 lần); 256 shot mất khoảng 0,015 AP, 64 shot mất khoảng 0,022. Mô phỏng
+chỉ có nhiễu shot đã đánh giá quá lạc quan; cấu hình chúng tôi khuyến nghị cho chip thật là 1.024 shot.
+
 
 \subsection{Phương án 2: lọc hai tầng}\label{sec:shortlist}
 
@@ -915,7 +946,8 @@ $\Delta A\ge K\cdot p$, với $\Delta A$ là số tiền chặn thêm so với m
 
 \begin{table}[H]
 \centering\small
-\caption{Số tiền chặn thêm ở $N=50$ so với mô hình tầng một (trung bình 3 seed). QSVM: XYZ 64 shot (sau khi xem valid), 0,98 USD/giao dịch.}
+\caption{Số tiền chặn thêm ở $N=50$ so với mô hình tầng một (trung bình 3 seed). QSVM: XYZ 64 shot (sau khi xem valid), 0,98 USD/giao dịch;
+với cấu hình khuyến nghị trên chip thật (1.024 shot, 2,21 USD) chi phí cột cuối tăng 2,25 lần, kết luận không đổi.}
 \label{tab:shortlist}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcccc}
@@ -950,10 +982,10 @@ trình chịu độ trễ, như kiểm duyệt đơn trước giao hàng của t
 xác thực giao dịch~\cite{qd2345}: nhu cầu xếp hạng cảnh báo cho đội kiểm duyệt là có thật. Chúng tôi không tìm được số liệu công khai về tỷ lệ gian lận
 thẻ và chi phí kiểm duyệt của merchant Việt Nam, nên không quy đổi kết quả sang tiền Việt Nam.
 
-\paragraph{Kết luận kinh tế.} Trên dữ liệu này, QSVM đạt giá trị phát hiện ngang các mô hình cổ điển tốt nhất; chi phí phần cứng có thể giảm 6,2 lần mà
-không mất chất lượng; nhưng chưa có lợi thế kinh tế so với đối chứng cổ điển. Điều kiện để có: một feature map mà phần lượng tử (các quan sát chịu tác
-động của entanglement) đem lại thông tin mô hình cổ điển không có, đủ để số tiền chặn thêm vượt $K\cdot p$; với $p\approx1$ USD và $K=200$, ngưỡng là
-khoảng 200 đơn vị mỗi lượt chấm.
+\paragraph{Kết luận kinh tế.} Trên dữ liệu này, QSVM đạt giá trị phát hiện ngang các mô hình cổ điển tốt nhất; chi phí phần cứng có thể giảm 2,8 lần (1.024 shot, kiểm chứng trên
+dữ liệu chip thật) mà không mất chất lượng; nhưng chưa có lợi thế kinh tế so với đối chứng cổ điển. Điều kiện để có: một feature map mà phần lượng tử (các quan sát chịu tác
+động của entanglement) đem lại thông tin mô hình cổ điển không có, đủ để số tiền chặn thêm vượt $K\cdot p$; với $p\approx2{,}21$ USD và $K=200$, ngưỡng là
+khoảng 440 đơn vị mỗi lượt chấm.
 
 % =====================================================================================
 \section{Thảo luận}\label{sec:discussion}
@@ -995,7 +1027,8 @@ không gian đặc trưng lượng tử có ít chỗ để tạo khác biệt.
 \item \textbf{Một bộ dữ liệu, dữ liệu cũ} (châu Âu, 2013, features đã PCA); kết quả không suy trực tiếp ra Việt Nam 2026.
 \item \textbf{Kết quả học và chấm hoàn toàn trên chip chưa xong} (mục~\ref{sec:e2e}).
 \item \textbf{So sánh với ZZ chuẩn chỉ 3 seed}; brickwork và ZZ lưới mở rộng là thí điểm.
-\item \textbf{Mô phỏng shot noise bỏ qua nhiễu cổng và nhiễu đọc}; trên chip, hệ số co và qubit kém (mục~\ref{sec:chip}) có thể làm 64 shot kém hơn mô phỏng.
+\item \textbf{Ngân sách shot trên chip mới kiểm bằng CV trên dữ liệu train} (rút bớt shot từ 1.313 giao dịch đã đo); mô phỏng chỉ có nhiễu shot đã
+đánh giá quá lạc quan (64 shot), nên con số khuyến nghị là 1.024 shot.
 \end{enumerate}
 
 \subsection{Hướng tiếp theo}
@@ -1016,7 +1049,7 @@ Baihua không cần SWAP. Một định lý dạng đóng cho phép kiểm chứ
 chạy được trên chip, dao động ít nhất giữa các lần rút mẫu học, hơn SVM-RBF, và gần bằng SVM tuyến tính, random forest, logistic, XGBoost (khác biệt không có ý nghĩa
 thống kê). Entanglement, cố định hay phụ thuộc dữ liệu, không làm tăng chất lượng. So với công trình QSVM gần nhất trên cùng bộ dữ liệu, chúng tôi nạp
 30 features thay vì 4 (ablation cho thấy thông tin nằm chủ yếu ở 15 features mạnh nhất), chấm trên tập lớn hơn hàng trăm lần, và chưa thấy mất chất lượng khi lên chip trong các phép thử đã có. Về kinh tế, QSVM chặn được cùng số tiền như mô hình
-cổ điển tốt nhất, và chi phí đo có thể giảm 6,2 lần không mất chất lượng; nhưng chưa có lợi thế kinh tế so với đối chứng cổ điển. Chúng tôi không tuyên bố quantum
+cổ điển tốt nhất, và chi phí đo có thể giảm 2,8 lần không mất chất lượng (kiểm chứng trên dữ liệu chip thật); nhưng chưa có lợi thế kinh tế so với đối chứng cổ điển. Chúng tôi không tuyên bố quantum
 advantage. Giá trị của dự án là một quy trình minh bạch, tái lập được, mà sinh viên Việt Nam có thể chạy trên chip lượng tử miễn phí, và một ngưỡng cụ thể
 mà các feature map tương lai phải vượt để lượng tử có ý nghĩa kinh tế.
 
