@@ -24,10 +24,10 @@
 \newcommand{\warn}[1]{\textcolor{amber}{\textbf{#1}}}
 \newcommand{\expv}[1]{\langle #1\rangle}
 \newcommand{\src}[1]{\par\vfill{\tiny\color{gray}#1}}
-\graphicspath{{../figures/}}
+\graphicspath{{../figures/}{../paper/figures/}}
 
 \title{QSVM phát hiện gian lận thẻ\\trên máy tính lượng tử thật}
-\subtitle{Từ ZZ feature map đến mạch 30 qubit chạy trên chip}
+\subtitle{Từ ZZ feature map đến hàng nghìn mạch trên chip, 30 qubit không SWAP}
 \author{AI-Quantum Challenge 2026}
 \date{}
 
@@ -36,10 +36,10 @@
 \begin{frame}
 \titlepage
 \centering\small
-Tuna-17 (QuTech) \quad·\quad Baihua (BAQIS) \quad·\quad 30 đặc trưng \quad·\quad đánh giá công bằng với cổ điển và lượng tử
+Tuna-17 (QuTech) \quad·\quad Baihua (BAQIS) \quad·\quad 5.520 mạch trên chip \quad·\quad mọi con số kiểm chứng được
 \end{frame}
 
-% ---------------------------------------------------------------- kinh tế
+% ================================================================ 1. bài toán
 \begin{frame}{Gian lận thẻ: bài toán xếp hạng cảnh báo}
 \begin{columns}[T]
 \column{0.5\textwidth}
@@ -68,36 +68,14 @@ Gian lận chỉ khoảng 0,2\% giao dịch. Đội kiểm duyệt chỉ xem đ�
 \begin{frame}{Câu hỏi của đội}
 \Large
 \begin{enumerate}
-\item Một mô hình lượng tử có \hl{chạy được trên chip thật}, với \hl{đủ 30 đặc trưng}?
-\item Kết quả trên chip có \hl{khớp lý thuyết}?
+\item Một mô hình lượng tử có \hl{chạy được trên chip thật}, với \hl{đủ 30 đặc trưng}, ở quy mô hàng nghìn mạch?
+\item Kết quả trên chip có \hl{khớp lý thuyết}, và kiểm chứng bằng cách nào?
 \item So \hl{công bằng} với cổ điển \emph{và} với các mạch lượng tử chuẩn thì đứng ở đâu?
 \item Có \hl{giá trị kinh tế} không, và khi nào?
 \end{enumerate}
 \end{frame}
 
-\begin{frame}{Học hỏi từ các nhóm đi trước}
-\small
-\begin{tabular}{p{0.3\textwidth}p{0.62\textwidth}}
-\toprule
-Công trình & Đội học và áp dụng \\
-\midrule
-Havlíček et al., Nature 2019 & ZZ feature map: khung mạch xuất phát \\
-Kyriienko \& Magnusson 2022 & Kernel lượng tử cho gian lận thẻ; dùng AP, so với SVM kernel RBF \\
-El Alami et al., Appl.\ Intell.\ 2026 & Kiểm tra độ bền với nhiễu lượng tử \\
-Archer Materials 2026 (IQM, 20 qubit) & Chạy trên chip thật; báo song song chip và mô phỏng, nói thẳng khi chưa vượt cổ điển \\
-Grossi et al.\ 2022 (IBM) & Ghép QSVM với cổ điển \\
-FD4QC 2025 & Cổ điển lọc trước, lượng tử chấm lại \\
-qBraid HAQS 2022 & Chạy trên chip qua Braket; tính USD mỗi giao dịch \\
-\bottomrule
-\end{tabular}
-\vspace{0.6em}
-\begin{block}{Góc nhìn của đội}
-Làm lại bài toán đã được kiểm chứng, với \hl{chip truy cập miễn phí từ Việt Nam} (Tuna-17, Baihua) và \hl{bối cảnh kinh tế Việt Nam}.
-\end{block}
-\src{arXiv:2208.01203; 2412.19441; 2208.07963; 2507.19402; IT Brief Australia 06/2026; qbraid.com/press/haas-2022-review}
-\end{frame}
-
-% ---------------------------------------------------------------- câu chuyện mạch
+% ================================================================ 2. mạch
 \begin{frame}{Xuất phát: ZZ feature map (Havlíček et al., Nature 2019)}
 \centering
 \includegraphics[width=0.62\textwidth]{block_zz_lead.png}
@@ -136,19 +114,6 @@ CZ \emph{chính là} tương tác ZZ với góc cố định.
 \end{block}
 \end{frame}
 
-\begin{frame}{Định lý dạng đóng: biết chính xác chip phải đo ra gì}
-Sau lớp cục bộ, qubit $k$ có vector Bloch $(x_k,y_k,z_k)$. Với chuỗi CZ:
-\[
-\expv{Z_k}=z_k,\qquad \expv{X_k}=z_{k-1}\,x_k\,z_{k+1},\qquad
-\expv{X_kX_{k+1}}=z_{k-1}\,y_k y_{k+1}\,z_{k+2},\ \dots
-\]
-\begin{itemize}
-\item Vướng víu nhân đặc trưng của các qubit láng giềng: tích bậc 3–4.
-\item Kiểm chứng: Qiskit statevector, sai lệch \hl{$8\times10^{-15}$}; 16 kiểm thử tự động.
-\item Mặt trái, nói thẳng: mạch \warn{mô phỏng được bằng máy cổ điển} \(\Rightarrow\) \textbf{không} tuyên bố ưu thế lượng tử.
-\end{itemize}
-\end{frame}
-
 \begin{frame}{Mạch đầy đủ: 15 qubit, 30 đặc trưng, 14 CZ, độ sâu 5}
 \centering
 \includegraphics[height=0.78\textheight]{locked_15q_native.png}
@@ -160,13 +125,47 @@ Sau lớp cục bộ, qubit $k$ có vector Bloch $(x_k,y_k,z_k)$. Với chuỗi 
 \small $H \to R_Y(\theta) \to P(b+c) \to$ CX–$P(-\pi/2)$–CX: trùng trạng thái với mạch chạy trên chip (kiểm tra trên 15 qubit, dữ liệu thật)
 \end{frame}
 
-% ---------------------------------------------------------------- phần cứng
+\begin{frame}{Định lý dạng đóng: biết chính xác chip phải đo ra gì}
+Sau lớp cục bộ, qubit $k$ có vector Bloch $(x_k,y_k,z_k)$. Với chuỗi CZ:
+\[
+\expv{Z_k}=z_k,\qquad \expv{X_k}=z_{k-1}\,x_k\,z_{k+1},\qquad
+\expv{X_kX_{k+1}}=z_{k-1}\,y_k y_{k+1}\,z_{k+2},\ \dots
+\]
+\begin{itemize}
+\item Vướng víu nhân đặc trưng của các qubit láng giềng: tích bậc 3–4.
+\item Kiểm chứng độc lập: Qiskit statevector, sai lệch \hl{$8\times10^{-15}$}; kiểm thử tự động.
+\item \hl{Công cụ kiểm chứng phần cứng}: so từng số đo chip với giá trị đúng, phát hiện chip hỏng, tách nhiễu chip khỏi lỗi thiết kế.
+\item Mạch mô phỏng được bằng máy cổ điển, nên đội \textbf{không} tuyên bố ưu thế lượng tử.
+\end{itemize}
+\end{frame}
+
+% ================================================================ 3. phần cứng (trọng tâm)
+\begin{frame}{Kỹ thuật đưa lên phần cứng: điều đội làm được trên chip}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Thiết kế cho chip thật}
+\begin{itemize}
+\item Chọn \hl{chuỗi qubit không cần SWAP}: 15 qubit trên Tuna-17, \hl{30 qubit} trên Baihua (29 CZ, đúng như gửi)
+\item \hl{Không có vòng lặp tối ưu trên chip} (khác VQC, QAOA): mỗi mạch chạy một lần \(\Rightarrow\) chạy được hàng nghìn mạch trên chip miễn phí có hàng đợi
+\item Hiệu chỉnh lỗi đọc theo từng qubit và từng cặp
+\end{itemize}
+\column{0.48\textwidth}
+\textbf{Vận hành có kiểm soát}
+\begin{itemize}
+\item \hl{Cổng chất lượng} dựa trên định lý: 17/10 phát hiện Tuna-17 xuống cấp, \hl{1.045 mạch} bị tách riêng, đo lại từ đầu
+\item \hl{64 shot} thay 4.096: giữ nguyên chất lượng, chi phí \hl{6,12 \(\to\) 0,98 USD}/giao dịch (mô phỏng shot chính xác)
+\item Đo chất lượng từng qubit: đảo chiều chuỗi để feature mạnh nằm trên qubit tốt \(\Rightarrow\) \hl{+0,006 AP}, 10/10 seed (mô phỏng nhiễu đo từ chip)
+\end{itemize}
+\end{columns}
+\src{runs/qi/*, runs/sqc/*; scripts/qi\_run.py, sqc\_run.py, shot\_budget.py, qubit\_mapping.py}
+\end{frame}
+
 \begin{frame}{Chạy trên chip thật}
 \begin{columns}[T]
 \column{0.5\textwidth}
 \textbf{Tuna-17} (QuTech, 17 qubit)
 \begin{itemize}
-\item 15 qubit, 4.096 shot/mạch, hàng nghìn mạch
+\item 15 qubit, 4.096 shot/mạch, \hl{5.520 mạch} dùng được
 \item $\expv{Z},\expv{ZZ}$ chip so với lý thuyết: \hl{$r\approx0{,}99$}
 \item AP từ số đo chip = AP lý tưởng\\(98 dòng valid, hiệu $-0{,}000$)
 \end{itemize}
@@ -191,7 +190,66 @@ Baihua & 30 & 0,962 & 0,951 & \hl{0,949} & 0,950 \\
 \scriptsize hệ số tương quan chip–lý thuyết; thí điểm 60 mẫu train trên mỗi chip
 \end{frame}
 
-% ---------------------------------------------------------------- đánh giá
+\begin{frame}{Chip khớp lý thuyết: 1.313 giao dịch, 87 số đo mỗi giao dịch}
+\begin{columns}[T]
+\column{0.6\textwidth}
+\centering
+\includegraphics[width=\textwidth]{fig_chip_vs_ideal.pdf}
+\column{0.38\textwidth}
+\small
+\begin{itemize}
+\item $\expv{Z}$, $\expv{ZZ}$: \hl{$r=0{,}986$} trên toàn bộ lần đo chính
+\item Ổn định suốt lần đo: $\expv{Z}$ giữ $r=0{,}99$ ở cả 6 đoạn thời gian
+\item $\expv{Y}$, $\expv{XX}$ có $r$ thấp vì giá trị đúng gần như không đổi (độ lệch chuẩn 0,045 và 0,013, ngang nhiễu shot), \emph{không} vì chip hỏng: định lý cho biết trước điều này
+\item Mô phỏng với nhiễu đo từ chip: mất \hl{khoảng 0,002 AP}
+\end{itemize}
+\end{columns}
+\src{Tuna-17, train của khóa hiện tại, đã hiệu chỉnh lỗi đọc; scripts/paper\_figures.py, qubit\_mapping.py}
+\end{frame}
+
+\begin{frame}{So với công trình QSVM gần nhất (10/2026)}
+\centering\footnotesize
+\begin{tabular}{p{0.2\textwidth}p{0.3\textwidth}p{0.42\textwidth}}
+\toprule
+& \raggedright Arora et al.\ 2026\newline (arXiv 2610.17027) & \textbf{Đội HVTC} \\
+\midrule
+Features vào mạch & 4 (nén PCA) & \hl{30} (thông tin chủ yếu ở 15 features mạnh) \\
+Số giao dịch & 150 & \hl{2.520 học, 56.957 chấm} \\
+Phần cứng & chip thật & Tuna-17 (\hl{5.520 mạch}), Baihua \hl{30 qubit} \\
+Lên chip & \warn{PR-AUC tụt 0,73 $\to$ 0,62} & \hl{chưa thấy tụt} (98 dòng valid; Baihua 60 mẫu; mô phỏng nhiễu chip $-0{,}002$) \\
+Kiểm chứng số đo chip & không & định lý dạng đóng, từng số đo \\
+Phân tích kinh tế & không & tiền chặn được, USD/giao dịch, hòa vốn \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+\begin{block}{Các đội đạt giải quốc tế cùng hướng}
+Giải ba Fujitsu Challenge (quantum kernel cho gian lận thẻ): \textbf{chạy trên máy mô phỏng}. Đội HVTC: \hl{chip thật, quy mô hàng nghìn mạch}.
+\end{block}
+\end{frame}
+
+\begin{frame}{Học hỏi từ các nhóm đi trước}
+\small
+\begin{tabular}{p{0.3\textwidth}p{0.62\textwidth}}
+\toprule
+Công trình & Đội học và áp dụng \\
+\midrule
+Havlíček et al., Nature 2019 & ZZ feature map: khung mạch xuất phát \\
+Kyriienko \& Magnusson 2022 & Kernel lượng tử cho gian lận thẻ; dùng AP, so với SVM kernel RBF \\
+El Alami et al., Appl.\ Intell.\ 2026 & Kiểm tra độ bền với nhiễu lượng tử \\
+Archer Materials 2026 (IQM, 20 qubit) & Chạy trên chip thật; báo song song chip và mô phỏng \\
+Grossi et al.\ 2022 (IBM) & Ghép QSVM với cổ điển \\
+FD4QC 2025 & Cổ điển lọc trước, lượng tử chấm lại \\
+qBraid HAQS 2022 & Chạy trên chip qua Braket; tính USD mỗi giao dịch \\
+\bottomrule
+\end{tabular}
+\vspace{0.6em}
+\begin{block}{Góc nhìn của đội}
+Làm lại bài toán đã được kiểm chứng, với \hl{chip truy cập miễn phí từ Việt Nam} (Tuna-17, Baihua) và \hl{bối cảnh kinh tế Việt Nam}.
+\end{block}
+\src{arXiv:2208.01203; 2412.19441; 2208.07963; 2507.19402; IT Brief Australia 06/2026; qbraid.com/press/haas-2022-review}
+\end{frame}
+
+% ================================================================ 4. đánh giá
 \begin{frame}{Đánh giá công bằng}
 \begin{itemize}
 \item Dữ liệu ULB, 30 đặc trưng, \hl{chia theo thời gian}: train / valid / test. \textbf{Test chưa chấm.}
@@ -262,30 +320,27 @@ Cổ điển thường bắt kịp QML trên dữ liệu bảng (Bowles et al.\ 
 \src{bootstrap phân tầng theo cặp trên valid, gộp 10 seed; scripts/bootstrap\_ci.py}
 \end{frame}
 
-\begin{frame}{So với công trình QSVM gần nhất (10/2026)}
-\centering\footnotesize
-\begin{tabular}{lcc}
+\begin{frame}{Thí nghiệm có kiểm soát: đo chính xác phần lượng tử đóng góp gì}
+\small
+\begin{tabular}{p{0.42\textwidth}p{0.5\textwidth}}
 \toprule
-& Arora et al.\ 2026 (arXiv 2610.17027) & \textbf{Đội HVTC} \\
+Thí nghiệm & Phát hiện \\
 \midrule
-Features vào mạch & 4 (nén PCA) & \hl{30, đủ cả} \\
-Số giao dịch & 150 & \hl{2.520 học, 56.957 chấm} \\
-Phần cứng & chip thật & Tuna-17 (hàng nghìn mạch), Baihua 30 qubit \\
-Lên chip & \warn{PR-AUC tụt 0,73 $\to$ 0,62} & \hl{chưa thấy tụt} (98 dòng valid; Baihua 60 mẫu) \\
-Phân tích kinh tế & không & tiền chặn được, USD/giao dịch, hòa vốn \\
+Bỏ chuỗi CZ (không entanglement) & cùng mức: 0,752 so với 0,748 \\
+Tương tác \textbf{phụ thuộc dữ liệu} $R_{ZZ}$ thay CZ (tinh thần ZZ) & không cải thiện: thắng 1/10 seed \\
+Bỏ 15 features ô $R_Z$ / bỏ 15 features ô $R_Y$ & 0,749 / 0,05: thông tin nằm ở \hl{15 features mạnh} \\
+Giảm shot 4.096 \(\to\) 64 & \hl{giữ nguyên chất lượng}, chi phí giảm 6,2 lần \\
+Rò rỉ nhãn trong CV (fit lại theo fold) & không đáng kể: $+0{,}004$ trên CV, valid không đổi \\
+Tối ưu tham số kernel (như giải ba Fujitsu) & đang chạy \\
 \bottomrule
 \end{tabular}
-\vspace{1em}
-\begin{block}{Đã thử để QSVM tốt hơn (ghi trước tiêu chí)}
-\begin{itemize}
-\item Tương tác \textbf{phụ thuộc dữ liệu} $R_{ZZ}$ thay CZ (đúng tinh thần ZZ): \warn{không giúp} (thắng 1/10 seed).
-\item \textbf{Giảm shot} 4.096 \(\to\) 64: \hl{giữ nguyên chất lượng}, chi phí chip \hl{6,12 \(\to\) 0,98 USD}/giao dịch.
-\item \textbf{Tối ưu tham số kernel} (như đội giải ba Fujitsu): đang chạy.
-\end{itemize}
+\vspace{0.8em}
+\begin{block}{Đọc kết quả}
+Trên dữ liệu ULB, chất lượng đến từ \hl{mã hóa và projected kernel}; entanglement không tăng độ chính xác. Khớp với các đánh giá quốc tế. Các phép thử $R_{ZZ}$, giảm shot, tối ưu kernel có \hl{tiêu chí ghi trước trong git}; ablation và rò rỉ là chẩn đoán, ghi vào nhật ký trước khi chạy. Kết quả âm tính vẫn công bố.
 \end{block}
 \end{frame}
 
-% ---------------------------------------------------------------- kinh tế 2
+% ================================================================ 5. kinh tế
 \begin{frame}{Giá trị kinh tế: tiền chặn được trong N cảnh báo đầu}
 \begin{columns}[T]
 \column{0.52\textwidth}
@@ -321,17 +376,17 @@ Xếp lại danh sách ngắn bằng QSVM lời bằng xếp lại bằng SVM-RB
 \item \textbf{Chỗ cho lượng tử}: \hl{chấm lại danh sách ngắn} $K$ giao dịch nghi ngờ nhất, trong quy trình chịu được độ trễ (kiểm duyệt đơn trước khi giao hàng).
 \item \textbf{Điều kiện}: chi phí mỗi giao dịch $p$ giảm, hoặc tiền chặn thêm $\Delta A$ tăng.
 \begin{itemize}
-\item mạch của đội nông (độ sâu 5, 3 mạch/giao dịch) \(\Rightarrow\) $p$ thấp nhất có thể trên phần cứng hiện tại;
+\item mạch của đội nông (độ sâu 5, 3 mạch/giao dịch, 64 shot) \(\Rightarrow\) $p$ thấp nhất có thể trên phần cứng hiện tại;
 \item đã chạy 30 qubit \(\Rightarrow\) mở rộng thêm đặc trưng không cần mạch sâu hơn.
 \end{itemize}
 \end{enumerate}
 \vspace{0.5em}
-\begin{block}{Nói thẳng}
-Hôm nay \warn{chưa có lợi thế kinh tế}. Giá trị của dự án là \hl{con đường kỹ thuật đã kiểm chứng}: khi giá phần cứng giảm, mô hình đã sẵn sàng chạy trên chip.
+\begin{block}{Ngưỡng cần vượt}
+Hôm nay \warn{chưa có lợi thế kinh tế}. Đội đo được chính xác \hl{ngưỡng}: với $K=200$ và $p\approx1$ USD, phần lượng tử phải chặn thêm khoảng \hl{200 đơn vị tiền mỗi lượt}.
 \end{block}
 \end{frame}
 
-% ---------------------------------------------------------------- tái lập
+% ================================================================ 6. tái lập, kết
 \begin{frame}{Tái lập và kiểm chứng: mọi con số đều kiểm tra được}
 \begin{columns}[T]
 \column{0.5\textwidth}
@@ -370,15 +425,14 @@ Repo GitHub của đội (mã, dữ liệu chip thô, nhật ký quyết định
 \end{block}
 \end{frame}
 
-% ---------------------------------------------------------------- kết
 \begin{frame}{Kết luận}
 \begin{itemize}
-\item \hl{Chạy thật} trên 2 chip lượng tử: 15 qubit (Tuna-17), \hl{30 qubit} (Baihua), đủ 30 đặc trưng.
-\item \hl{Khớp lý thuyết}: định lý dạng đóng; chip bằng lý tưởng về khả năng tách lớp.
+\item \hl{Chạy thật} trên 2 chip lượng tử: \hl{5.520 mạch} 15 qubit (Tuna-17), \hl{30 qubit không SWAP} (Baihua), đủ 30 đặc trưng.
+\item \hl{Kiểm chứng được}: định lý dạng đóng cho biết chip phải đo ra gì; chip khớp ($r=0{,}986$), phát hiện được cả lúc chip hỏng.
+\item \hl{Kỹ thuật phần cứng}: không vòng lặp trên chip, 64 shot (chi phí giảm \hl{6,2 lần}), chọn qubit theo chất lượng.
+\item So với công trình gần nhất 2026: 30 features so với 4, \hl{chưa thấy mất chất lượng khi lên chip}.
 \item \hl{Mạch tốt nhất} trong các feature map có entanglement chạy được trên chip; gần bằng cổ điển tốt nhất (khác biệt không có ý nghĩa thống kê).
-\item So với công trình gần nhất 2026: nạp \hl{30 features} so với 4 (thông tin nằm chủ yếu ở 15 features mạnh),\hl{chưa thấy mất chất lượng khi lên chip} (phép thử học và chấm hoàn toàn trên chip đang chạy).
-\item Chi phí chip giảm \hl{6,2 lần} nhờ 64 shot.
-\item \textbf{Trung thực}: không tuyên bố ưu thế lượng tử; vướng víu (cố định hay phụ thuộc dữ liệu) không tăng độ chính xác; chưa có lợi thế kinh tế.
+\item Đo được chính xác điều kiện để lượng tử có lợi thế kinh tế; hôm nay chưa đạt, và đội không tuyên bố ưu thế lượng tử.
 \end{itemize}
 \vspace{0.8em}
 \textbf{Tiếp theo}: mô hình học và chấm \emph{hoàn toàn} trên số đo chip (đang đo trên Tuna-17); chấm test một lần.
