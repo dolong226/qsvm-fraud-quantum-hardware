@@ -253,7 +253,7 @@ Sau bước này không sửa thiết kế nữa. Lưu ý thêm: theo gói Knigh
 | `ConnectionError` / `RemoteDisconnected` khi gọi Quafu | Server Quafu ngắt kết nối | Chạy lại `--fetch`; kết quả đã lấy không bị mất |
 | Tiến trình bị dừng vì thiếu RAM | Chạy nhiều việc mô phỏng song song | Giảm `--jobs`; `zz_baseline.py` tốn nhiều bộ nhớ nhất |
 | Mạch hiệu chuẩn đọc lệch hẳn so với lần trước | Chip trôi hoặc đang hỏng | Chạy mục 6.1; nếu chip hỏng, tách các kết quả đo trong thời gian đó ra thư mục riêng (như `degraded_20261017/`) rồi đo lại |
-| Lỗi đọc qubit sai trong `pyquafu` (`valid_gates`) | `pyquafu` 0.4.5 đọc sai danh sách cổng | Đã sửa trong `scripts/quafu_submit.py`; với Baihua dùng `sqc_run.py` |
+| Lỗi đọc qubit sai trong `pyquafu` (`valid_gates`) | `pyquafu` 0.4.5 đọc sai danh sách cổng | Đã sửa trong `archive/scripts-explore/quafu_submit.py` (đường cũ); với Baihua dùng `sqc_run.py` |
 
 ## 9b. Số đo chip trong repo
 
