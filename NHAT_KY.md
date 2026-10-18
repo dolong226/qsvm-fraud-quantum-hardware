@@ -1,0 +1,24 @@
+# Nhật ký quyết định
+
+Mọi giờ là giờ Việt Nam (UTC+7). Lịch sử khóa thiết kế đầy đủ, kèm lý do bằng tiếng Anh, nằm trong `runs/locked_design.json`, mục `history`. Mỗi khi có quyết định mới, thêm một dòng vào cuối bảng.
+
+| Thời điểm | Quyết định | Lý do |
+|---|---|---|
+| 17/10 sáng | Dùng đủ 30 đặc trưng, chạy trên chip thật | Mục tiêu của đội. Pilot 4 qubit cũ chuyển vào `archive/pilot-4qubit/` |
+| 17/10 | Tuna-17 (Quantum Inspire) làm máy chính | Truy cập được từ Việt Nam, miễn phí. Baihua qua pyquafu bị từ chối quyền; ScQ-P5 kẹt hàng đợi |
+| 17/10 chiều–tối | Kernel projected, mạch một lớp CZ; mã hóa robust z + arctan, RY quanh xích đạo; đặc trưng mạnh vào RY | Kernel fidelity cần N² mạch. Thí điểm cho thấy chip tái tạo ⟨Z⟩ tốt, nên thiết kế là nút thắt, không phải nhiễu |
+| 17/10 tối | Chọn siêu tham số bằng fold theo thời gian cho mọi mô hình | Fold ngẫu nhiên làm SVM-RBF sụp trên valid |
+| 17/10 23:05 | **Khóa v1** (trọng số w⁴) | |
+| 18/10 01:26 | **Khóa v2** (trọng số w²) | Kiểm tra 10 seed: với w⁴ bản bỏ CZ tốt hơn |
+| 18/10 sáng | Có quyền Baihua qua SQCLab; gửi thí điểm 30 qubit | Dongling từ chối mạch 30 qubit |
+| 18/10 sáng | Tách riêng 1.045 mạch đo khi Tuna-17 xuống cấp, đo lại từ đầu | Qubit vật lý 0 và 6 đọc sai trạng thái 1 (57% và 16%). Dữ liệu cũ ở `runs/qi/tuna17-locked-train-w2/degraded_20261017/` |
+| 18/10 sáng | Không chuyển sang hướng của gói Knights (6 qubit, kernel fidelity) | Không chạy được trên chip ở quy mô train (N² mạch). Chỉ lấy phần kiểm chứng và lưu vết |
+| 18/10 trưa | Tài liệu 4 giai đoạn, câu chuyện xuất phát từ ZZ feature map | Góp ý của trưởng nhóm: chia rõ tạo mạch → mã hóa → chọn máy → chạy, và xuất phát từ kiến trúc chuẩn |
+| 18/10 13:16 | **Khóa v3**: quy tắc một sai số chuẩn cho mọi mô hình | Kiểm tra bỏ dòng trùng cho thấy QSVM sụp 3/10 seed vì chọn C = 10. Quy tắc được chọn sau khi thấy hiện tượng trên valid, nên số liệu v2 được báo cáo song song |
+| 18/10 13:25 | Rút gọn đánh giá v3 thành thí điểm (seed 0–9 gốc; seed 4–7 bỏ trùng) | Hạn chế thời gian; ghi vào file khóa trước khi có kết quả |
+| 18/10 chiều | Rút lại kết luận "CZ giảm dao động" | Với v3, bản bỏ CZ đạt cùng mức |
+| 18/10 chiều | Giữ hệ số 2 trong ZZ chuẩn; chạy thêm bản không nhân 2 của trưởng nhóm làm đối chứng | Hệ số 2 là exp(iφZ) của bài báo viết thành cổng. Một khối ZZ đo theo Z luôn cho phân bố đều, nên phép thử Quafu không phân biệt được hai cách |
+| 18/10 chiều | Khung mạch chung `scripts/quantum_kernel_team.py` theo template của trưởng nhóm; script gửi chip lấy mạch từ đây | Trưởng nhóm yêu cầu cả đội code theo một khung. Đã kiểm tra mạch xuất ra trùng mạch đã chạy |
+| 18/10 chiều | Repo GitHub private mới `qsvm-fraud-quantum-hardware`, lịch sử sạch | Lịch sử repo cũ chứa dữ liệu thô |
+| 18/10 17:55 | Ghi trước kế hoạch đánh giá trên chip (`chip_evaluation_plan`) | Tránh diễn giải lại sau khi xem số |
+| 18/10 18:00 | Tự động đo 500 dòng valid trên Tuna-17 ngay khi đo xong train | Cần valid đo trên chip để có kết quả học và chấm hoàn toàn trên chip |
