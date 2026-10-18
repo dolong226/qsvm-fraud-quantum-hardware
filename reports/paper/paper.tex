@@ -981,8 +981,11 @@ phân biệt được.
 dùng nhãn trên khối học của từng fold (\f{scripts/cv_leakage.py}, 10 seed): AP trên CV lạc quan $+0{,}004$ (0,809 so với 0,805); $(g,C)$ được chọn giống
 hệt ở 9/10 seed; AP valid với lựa chọn ``sạch'' là 0,7486 so với 0,7479. Ảnh hưởng không đáng kể.
 \item \textbf{Feature mạnh nhất nằm trên qubit kém nhất.} Chuỗi 15 qubit trên Tuna-17 là đường đi đầu tiên tìm được, không chọn theo độ trung thực.
-Hai feature mạnh nhất (V14, V12) nằm ở qubit logic 0 và 1, tức qubit vật lý 0 và 1, đúng hai qubit đọc $\expv{X}$ kém nhất (mục~\ref{sec:chip}).
-Gán feature mạnh vào qubit tốt là một cải tiến rẻ chưa làm.
+Hai feature mạnh nhất (V14, V12) nằm ở qubit vật lý 0 và 1, hai qubit đọc $\expv{X}$ kém nhất ($r=-0{,}02$ và $0{,}41$); $\expv{Z}$ của chúng vẫn chuẩn
+($r=0{,}997$ và $0{,}999$; mọi qubit $\ge0{,}989$). Mô phỏng với kênh nhiễu tuyến tính--Gauss ước lượng riêng cho từng qubit từ 1.313 giao dịch đo thật
+(\f{scripts/qubit_mapping.py}, 10 seed): chuỗi hiện tại cho AP $0{,}746\pm0{,}003$ (lý tưởng 0,748), chuỗi đảo chiều (feature mạnh sang qubit tốt) cho
+$0{,}752\pm0{,}003$, cao hơn ở 10/10 seed. Đảo chiều không đổi mạch hay chi phí, nhưng không áp dụng giữa chừng lần đo đang chạy vì train và valid phải
+cùng bố trí; dành cho các lần đo sau.
 \item \textbf{Chỉ 15 features thật sự mang thông tin.} Ablation (10 seed, \f{scripts/ablation_slots.py}): đặt mọi góc $R_Z$ bằng 0 (bỏ 15 features
 yếu) cho AP $0{,}749\pm0{,}001$, ngang mạch đã khóa (cao hơn ở 8/10 seed); đặt mọi góc $R_Y$ bằng $\pi/2$ (bỏ 15 features mạnh) làm AP sụp còn
 0,05. Mạch nạp đủ 30 features, nhưng thông tin phân loại nằm gần như hoàn toàn ở 15 features mạnh nhất, khớp với việc dữ liệu gần như tách được
