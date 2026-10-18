@@ -43,3 +43,7 @@ Thumbs.db
 *.nav
 *.snm
 *.vrb
+
+# Old planning documents and report drafts, kept locally only
+archive/docs-cu/
+archive/reports-nhap/
