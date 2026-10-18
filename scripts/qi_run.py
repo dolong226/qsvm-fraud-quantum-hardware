@@ -64,6 +64,9 @@ def parse_args():
     p.add_argument("--readout-cal", type=int, default=0,
                    help="insert all-|0> and all-|1> readout calibration circuits every N samples")
     p.add_argument("--poll", type=int, default=20, help="seconds between status checks")
+    p.add_argument("--submit-for", type=float,
+                   help="hours: after this, submit no new batches, wait for the ones in the queue, then stop "
+                        "(0 = only collect the batches already in the queue)")
     return p.parse_args()
 
 
@@ -305,25 +308,30 @@ def main():
           f"{per_batch} per batch, {queue_limit} batches in queue", flush=True)
 
     pending = {p: QIJob.deserialize(provider, p) for p in sorted(jobs_dir.glob("*.qpy"))}
+    stop_at = None if args.submit_for is None else time.time() + 3600 * args.submit_for
     while True:
+        submit = stop_at is None or time.time() < stop_at
         try:
             todo = poll_and_submit(pending, circuits, backend, config, jobs_dir, results_path,
-                                   per_batch, queue_limit)
+                                   per_batch, queue_limit, submit)
         except (OSError, RuntimeError, ApiException, asyncio.TimeoutError) as error:
             # network hiccups and API errors: keep what is saved, try again next round
             print(f"{datetime.now():%H:%M:%S} {type(error).__name__}: {error}; retrying", flush=True)
             time.sleep(args.poll)
             continue
-        if not pending and not todo:
+        if not pending and (not todo or not submit):
             break
         time.sleep(args.poll)
+    if todo:
+        print(f"{datetime.now():%H:%M:%S} stopped submitting (--submit-for); {len(todo)} circuits not sent, "
+              "every batch in the queue was collected", flush=True)
 
     exp = expectations(run_dir, samples, len(config["chain"]))
     print(f"expectations.csv: {len(exp)} samples")
 
 
-def poll_and_submit(pending, circuits, backend, config, jobs_dir, results_path, per_batch, queue_limit):
-    """Collect finished batches, top the queue up, return the circuits not yet submitted."""
+def poll_and_submit(pending, circuits, backend, config, jobs_dir, results_path, per_batch, queue_limit, submit=True):
+    """Collect finished batches, top the queue up (unless submit is False), return the circuits not yet submitted."""
     for path, job in list(pending.items()):
         if job.done():
             collect(job, path, results_path)
@@ -331,7 +339,7 @@ def poll_and_submit(pending, circuits, backend, config, jobs_dir, results_path, 
     done = read_results(results_path)
     in_flight = {d.circuit.name for job in pending.values() for d in job.circuits_run_data}
     todo = [k for k in circuits if k not in done and k not in in_flight]
-    while todo and len(pending) < queue_limit:
+    while submit and todo and len(pending) < queue_limit:
         batch, todo = todo[:per_batch], todo[per_batch:]
         job = backend.run([to_chip(circuits[k], backend, config["chain"]) for k in batch], shots=config["shots"])
         path = jobs_dir / f"{job.batch_job_id}.qpy"

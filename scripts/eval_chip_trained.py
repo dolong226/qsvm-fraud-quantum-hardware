@@ -49,7 +49,10 @@ def qsvm(xt, yt, times, xv, rule, bags, seed=0):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--train-run", type=Path, default=Path("runs/qi/tuna17-locked-train-w2"))
+    p.add_argument("--train-run", type=Path, nargs="+",
+                   default=[Path("runs/qi/tuna17-locked-train-w2"), Path("runs/qi/tuna17-locked-train-w2-p2")],
+                   help="one or more runs of the same circuits (e.g. measured in parallel by two team accounts); each run "
+                        "keeps its own readout calibration; a row measured in several runs is taken from the first")
     p.add_argument("--valid-run", type=Path)
     p.add_argument("--bags", type=int, default=25)
     p.add_argument("--select", choices=["1se", "best"], default="1se")
@@ -58,11 +61,26 @@ def main():
     args = p.parse_args()
     sp = SPECS[SPEC]
     n = sp["n"]
-    cfg = json.loads((ROOT / args.train_run / "config.json").read_text(encoding="utf-8"))
-    enc = cfg["encoding"]
+    cfgs = [json.loads((ROOT / r / "config.json").read_text(encoding="utf-8")) for r in args.train_run
+            if (ROOT / r / "config.json").exists()]
+    if any((c["chain"], c["encoding"]) != (cfgs[0]["chain"], cfgs[0]["encoding"]) for c in cfgs):
+        raise ValueError("train runs differ in chain or encoding")
+    enc = cfgs[0]["encoding"]
     train_full, valid_full = read_part("time_split", "train"), read_part("time_split", "valid")   # with record_id
 
-    xt_chip, tr, planned = chip_rows(ROOT / args.train_run, train_full, n, corrected=not args.raw)
+    parts, planned = [], 0
+    for r in args.train_run:
+        if not (ROOT / r / "results.jsonl").exists():
+            print(f"{r}: no results yet, skipped")
+            continue
+        x, rows, n_planned = chip_rows(ROOT / r, train_full, n, corrected=not args.raw)
+        planned += n_planned
+        print(f"{r}: {len(rows)} rows with all three bases")
+        parts.append((x, rows))
+    xt_chip = np.vstack([x for x, _ in parts])
+    tr = pd.concat([rows for _, rows in parts], ignore_index=True)
+    first = ~tr["record_id"].duplicated().to_numpy()
+    xt_chip, tr = xt_chip[first], tr[first].reset_index(drop=True)
     yt, times = tr["Class"].to_numpy(), tr["Time"].to_numpy()
     xt_ideal = analytic_one_layer(angles(tr, enc), sp)
     print(f"train rows with all three bases on the chip: {len(tr)} of {planned} ({int(yt.sum())} fraud)")

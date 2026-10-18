@@ -125,7 +125,13 @@
    "chip vs ideal correlation per observable"
   ],
   "exclusions": "calibration circuits are checked for drift; a window whose readout of |1> drops below 0.8 on any chain qubit is reported and re-measured, not silently dropped",
-  "test": "not used"
+  "test": "not used",
+  "amendment_parallel_accounts": {
+   "written": "2026-10-19T04:50:00",
+   "written_before": "any circuit of the second run was submitted",
+   "change": "the train rows not yet touched (1,203 of 2,520) are measured in a second run, runs/qi/tuna17-locked-train-w2-p2, by a team member with their own Quantum Inspire account (accounts are personal under the provider's terms; nobody shares credentials). Same chip, same config.json (chain, encoding, shots 4,096), same circuits. The first run keeps the 1,317 rows it had started (runs/qi/tuna17-locked-train-w2/samples.csv; the full list is samples_all.csv). Rows the second run does not finish go back to the first run.",
+   "analysis": "eval_chip_trained.py takes both runs; each run's features use that run's own readout calibration circuits; a row measured in both runs is taken from the first. Everything else in this plan is unchanged."
+  }
  },
  "economic_plan": {
   "written": "2026-10-19T01:02:00",
