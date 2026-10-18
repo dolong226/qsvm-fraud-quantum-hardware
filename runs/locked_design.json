@@ -186,7 +186,13 @@
   "comparisons": "paired by seed with the no-entanglement design (noCZ) and with the locked CZ design, on full valid.csv",
   "success": "entanglement is said to help only if the RZZ variant has higher valid AP than noCZ on at least 9 of 10 seeds (one-sided sign test p = 0.011) and a positive mean paired difference; otherwise reported as not helping",
   "chip_cost": "each RZZ is CX-RZ-CX (2 CZ + single-qubit gates on Tuna-17), 28 CZ per circuit instead of 14",
-  "corrected": "2026-10-19T02:40, before any run: the code-check line first said RZZ(pi) equals CZ, which is wrong; CZ corresponds to RZZ(-pi/2) plus local RZ(pi/2)"
+  "corrected": "2026-10-19T02:40, before any run: the code-check line first said RZZ(pi) equals CZ, which is wrong; CZ corresponds to RZZ(-pi/2) plus local RZ(pi/2)",
+  "result": {
+   "written": "2026-10-19T04:05:00",
+   "files": "runs/rzz_variant_s0-9.csv, runs/rzz_variant_s0-9.txt",
+   "outcome": "criterion NOT MET. RZZ variant valid AP 0.7415 +- 0.0102 (lam 0.25 on 9/10 seeds), locked CZ 0.7479, no entanglement 0.7522; RZZ beats no entanglement on 1/10 seeds, mean paired difference -0.0107",
+   "reading": "neither a fixed (CZ) nor a data-dependent (RZZ, as in the ZZ feature map) interaction layer improves this QSVM on this data; the smallest interaction scale was picked on 9/10 seeds"
+  }
  },
  "kernel_optimization_plan": {
   "written": "2026-10-19T03:40:00",
@@ -196,6 +202,7 @@
   "objective": "centered kernel-target alignment of the Gaussian projected kernel (87 closed-form expectations, gamma relative to the median distance) with class-balanced targets, on the training rows only; L2 penalty 0.01 * sum (log alpha)^2; log alpha bounded to [-1.5, 1.5]; L-BFGS-B from alpha = 1, at most 60 iterations; alignment computed on a fixed 1,200-row stratified subsample of the training rows of the fold",
   "protocol": "seeds 0-9, same rows as v3. On each time-forward fold, alpha is optimized on the fold's training blocks only, then (g, C) by the 1-SE rule and AP on the test block, exactly as the locked design. For valid, alpha is optimized on all training rows of the seed, then 25 bootstrap QSVMs",
   "success": "the optimized kernel is said to improve the QSVM only if (1) pooled CV AP (10 seeds x 3 folds) exceeds the locked design by more than one standard error of the paired fold differences and (2) valid AP is higher than the locked design on at least 8 of 10 seeds (one-sided sign test p = 0.055); otherwise reported as not improving",
-  "reported_either_way": "yes, including the learned alpha (which features the kernel up- or down-weights)"
+  "reported_either_way": "yes, including the learned alpha (which features the kernel up- or down-weights)",
+  "clarified": "2026-10-19T03:55, before any result: the first time-forward fold has about 1,008 training rows, fewer than 1,200; the alignment then uses all of that fold's rows"
  }
 }
