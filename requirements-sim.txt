@@ -8,3 +8,4 @@ matplotlib==3.11.2
 pyquafu==0.4.5
 quarkstudio==7.3.9
 quarkcircuit==0.5.13
+xgboost==3.4.1

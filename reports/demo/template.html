@@ -1,0 +1,351 @@
+<title>Hàng đợi cảnh báo QSVM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: operations console. Summary strip on top, alert queue on the left, one transaction traced
+   through the circuit on the right, model comparison at the bottom. */
+:root {
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --ink: #18212b;
+  --muted: #5b6876;
+  --line: #d9dfe5;
+  --accent: #1d5fa8;
+  --accent-soft: #e3edf8;
+  --alert: #c2410c;
+  --alert-soft: #fbe9df;
+  --ok: #2f7d4f;
+  --ok-soft: #e1f1e7;
+  --chip: #b45309;
+  --font-ui: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-data: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161c; --panel: #19212a; --ink: #e6ebf0; --muted: #98a5b3; --line: #2c3743;
+    --accent: #6ea8e6; --accent-soft: #1d2d40; --alert: #f08a55; --alert-soft: #3a2418;
+    --ok: #6cc28f; --ok-soft: #17301f; --chip: #f2b552; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161c; --panel: #19212a; --ink: #e6ebf0; --muted: #98a5b3; --line: #2c3743;
+  --accent: #6ea8e6; --accent-soft: #1d2d40; --alert: #f08a55; --alert-soft: #3a2418;
+  --ok: #6cc28f; --ok-soft: #17301f; --chip: #f2b552; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 16px; }
+h1 { font-size: 22px; font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 15px; font-weight: 600; margin: 0; }
+.sub { color: var(--muted); margin: 2px 0 0; max-width: 75ch; }
+.num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+
+.strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.stat { display: grid; gap: 2px; }
+.stat .v { font-family: var(--font-data); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; }
+.controls label { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+input[type="range"] { accent-color: var(--accent); width: 160px; }
+.toggle { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+
+.main { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+
+.queue { display: grid; gap: 0; max-height: 760px; overflow-y: auto; }
+.queue-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.item { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: center; padding: 7px 8px;
+  border-radius: 6px; cursor: pointer; border: 1px solid transparent; background: none; color: inherit; text-align: left; font: inherit; }
+.item:hover { background: var(--accent-soft); }
+.item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.item[aria-current="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.item .rk { font-family: var(--font-data); color: var(--muted); font-size: 12px; }
+.item .amt { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.item .meta { font-size: 12px; color: var(--muted); }
+.pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.fraud { background: var(--alert-soft); color: var(--alert); }
+.pill.legit { background: var(--ok-soft); color: var(--ok); }
+.pill.hidden-label { background: var(--line); color: var(--muted); }
+.cutline { font-size: 11px; color: var(--alert); border-top: 1px dashed var(--alert); margin: 6px 0; padding-top: 2px; }
+
+.detail { display: grid; gap: 14px; min-width: 0; }
+.tx-head { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: flex-end; }
+.decision { font-weight: 600; padding: 4px 10px; border-radius: 6px; }
+.decision.on { background: var(--alert-soft); color: var(--alert); }
+.decision.off { background: var(--ok-soft); color: var(--ok); }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.step { border-left: 3px solid var(--accent); padding: 4px 10px; font-size: 13px; }
+.step b { display: block; font-size: 12px; color: var(--muted); font-weight: 500; }
+.scroll { overflow-x: auto; }
+svg text { fill: var(--ink); font-family: var(--font-data); }
+svg .muted { fill: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; }
+td { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+td:first-child { font-family: var(--font-ui); }
+tr.ours td { color: var(--accent); font-weight: 600; }
+.note { color: var(--muted); font-size: 12px; max-width: 90ch; }
+@media (prefers-reduced-motion: no-preference) { .item { transition: background-color .12s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Hàng đợi cảnh báo gian lận thẻ với QSVM</h1>
+    <p class="sub">Mỗi giao dịch đi qua một mạch lượng tử 15 qubit: 30 features thành 30 góc quay, một chuỗi CZ,
+      đo theo ba cơ sở, rồi một SVM xếp hạng rủi ro. Dữ liệu: tập phát triển ULB (giao dịch thẻ châu Âu, 2013).</p>
+  </header>
+
+  <section class="panel strip" aria-label="Tóm tắt">
+    <div class="stat"><span class="label">Giao dịch trong tập</span><span class="v" id="s-n"></span></div>
+    <div class="stat"><span class="label">Gian lận thật</span><span class="v" id="s-f"></span></div>
+    <div class="stat"><span class="label">QSVM chặn được (N cảnh báo đầu)</span><span class="v" id="s-money"></span></div>
+    <div class="stat"><span class="label">Bắt được / gian lận</span><span class="v" id="s-caught"></span></div>
+    <div class="stat"><span class="label">Giao dịch có số đo chip</span><span class="v" id="s-chip"></span></div>
+  </section>
+
+  <section class="panel controls" aria-label="Điều khiển">
+    <label for="budget">Ngân sách kiểm duyệt N
+      <input type="range" id="budget" min="25" max="200" step="25" value="100">
+      <span class="num" id="budget-v">100</span></label>
+    <label class="toggle" for="reveal"><input type="checkbox" id="reveal" checked> Hiện nhãn thật</label>
+    <span class="note">N là số giao dịch đội kiểm duyệt xem được; QSVM đưa N giao dịch có điểm cao nhất vào hàng đợi.</span>
+  </section>
+
+  <div class="main">
+    <section class="panel" aria-label="Hàng đợi cảnh báo">
+      <div class="queue-head"><h2>Hàng đợi theo điểm QSVM</h2><span class="label" id="q-count"></span></div>
+      <div class="queue" id="queue" role="list"></div>
+    </section>
+
+    <section class="detail">
+      <div class="panel">
+        <div class="tx-head" id="tx-head"></div>
+        <div class="steps" id="steps" style="margin-top:12px"></div>
+      </div>
+      <div class="panel">
+        <h2>Mạch của giao dịch này</h2>
+        <p class="note">Màu ô quay theo độ lệch của feature so với trung vị (đậm: lệch nhiều). Hai lớp CZ: cạnh chẵn rồi cạnh lẻ.
+          Mỗi giao dịch chạy ba lần với ba cơ sở đo X, Y, Z.</p>
+        <div class="scroll"><svg id="circuit" role="img" aria-label="Mạch 15 qubit của giao dịch đang chọn"></svg></div>
+      </div>
+      <div class="panel">
+        <h2>87 kỳ vọng đo được</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--accent)"></span>Lý tưởng (định lý dạng đóng)</span>
+          <span><span class="sw" style="background:var(--chip)"></span>Tuna-17 (đã hiệu chỉnh lỗi đọc)</span></div>
+        <div class="scroll"><svg id="obs" role="img" aria-label="Kỳ vọng lý tưởng và trên chip"></svg></div>
+        <p class="note" id="obs-note"></p>
+      </div>
+      <div class="panel">
+        <h2>Các mô hình xếp giao dịch này ở đâu</h2>
+        <div class="scroll"><table id="ranks"></table></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>So sánh mô hình trên toàn bộ tập phát triển</h2>
+    <p class="note">Trung bình 10 seed, cùng dữ liệu học, cùng cách chọn siêu tham số. Precision, recall, F1 và tỷ lệ báo động nhầm
+      tính ở ngân sách 100 cảnh báo. Thời gian chấm là CPU, mô phỏng; trên chip thật mỗi giao dịch cần 3 mạch.</p>
+    <div class="scroll"><table id="models"></table></div>
+  </section>
+  <section class="panel">
+    <h2>Số tiền gian lận chặn được theo ngân sách N</h2>
+    <div class="scroll"><svg id="money" role="img" aria-label="Số tiền chặn được theo số cảnh báo"></svg></div>
+  </section>
+  <p class="note">Nguồn: repo qsvm-fraud-quantum-hardware, scripts/proposal_metrics.py (seed 0 cho hàng đợi), số đo chip từ
+    runs/qi/tuna17-locked-valid500-w2. Đơn vị tiền là đơn vị của cột Amount trong bộ dữ liệu, không quy đổi.</p>
+</div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d = 0) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
+const rows = D.rows.slice().sort((a, b) => a.rank.qsvm - b.rank.qsvm);
+let budget = 100, reveal = true, current = rows[0].id;
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function moneyAt(key, n) {
+  const keys = Object.keys(D.money[key]).map(Number).sort((a, b) => a - b);
+  return D.money[key][String(keys.find((k) => k >= n) ?? keys[keys.length - 1])];
+}
+
+function summary() {
+  $("s-n").textContent = fmt(D.n_valid);
+  $("s-f").textContent = `${D.n_fraud} vụ · ${fmt(D.fraud_total)}`;
+  const inQueue = rows.filter((r) => r.rank.qsvm <= budget);
+  const caught = inQueue.filter((r) => r.fraud).length;
+  $("s-money").textContent = `${fmt(moneyAt("qsvm", budget))} (${Math.round(100 * moneyAt("qsvm", budget) / D.fraud_total)}%)`;
+  $("s-caught").textContent = `${caught} / ${D.n_fraud}`;
+  $("s-chip").textContent = `${D.chip_rows}`;
+}
+
+function queue() {
+  const q = $("queue");
+  q.innerHTML = "";
+  const shown = rows.filter((r) => r.rank.qsvm <= Math.max(budget + 25, 60));
+  $("q-count").textContent = `${budget} cảnh báo`;
+  let cut = false;
+  for (const r of shown) {
+    if (!cut && r.rank.qsvm > budget) {
+      const c = document.createElement("div");
+      c.className = "cutline";
+      c.textContent = `Ngoài ngân sách N = ${budget}`;
+      q.appendChild(c);
+      cut = true;
+    }
+    const b = document.createElement("button");
+    b.className = "item";
+    b.setAttribute("role", "listitem");
+    b.setAttribute("aria-current", r.id === current ? "true" : "false");
+    const tag = reveal ? (r.fraud ? '<span class="pill fraud">Gian lận</span>' : '<span class="pill legit">Hợp lệ</span>')
+                       : '<span class="pill hidden-label">ẩn nhãn</span>';
+    b.innerHTML = `<span class="rk">#${r.rank.qsvm}</span>
+      <span><span class="amt">${fmt(r.amount, 2)}</span><br><span class="meta">GD ${r.id}${r.chip ? " · có số đo chip" : ""}</span></span>${tag}`;
+    b.addEventListener("click", () => { current = r.id; render(); });
+    q.appendChild(b);
+  }
+}
+
+function detail() {
+  const r = rows.find((x) => x.id === current);
+  const alerted = r.rank.qsvm <= budget;
+  $("tx-head").innerHTML = `
+    <div class="stat"><span class="label">Giao dịch</span><span class="v num">${r.id}</span></div>
+    <div class="stat"><span class="label">Số tiền</span><span class="v num">${fmt(r.amount, 2)}</span></div>
+    <div class="stat"><span class="label">Hạng theo QSVM</span><span class="v num">${fmt(r.rank.qsvm)} / ${fmt(D.n_valid)}</span></div>
+    <span class="decision ${alerted ? "on" : "off"}">${alerted ? "Đưa vào hàng đợi kiểm duyệt" : "Không cảnh báo"}</span>
+    ${reveal ? `<span class="pill ${r.fraud ? "fraud" : "legit"}">Nhãn thật: ${r.fraud ? "gian lận" : "hợp lệ"}</span>` : ""}`;
+  $("steps").innerHTML = `
+    <div class="step"><b>1. Mã hóa</b>30 features → robust z, trọng số, arctan → 30 góc</div>
+    <div class="step"><b>2. Mạch</b>15 qubit · R<sub>Y</sub>(a) R<sub>Z</sub>(b) · 14 CZ · độ sâu 5</div>
+    <div class="step"><b>3. Đo</b>3 mạch (X, Y, Z) → 87 kỳ vọng${r.chip ? " · đã đo trên Tuna-17" : ""}</div>
+    <div class="step"><b>4. Xếp hạng</b>kernel Gaussian · 25 SVM · hạng ${fmt(r.rank.qsvm)}</div>`;
+  circuit(r);
+  observables(r);
+  const keys = Object.keys(D.models);
+  $("ranks").innerHTML = `<tr><th>Mô hình</th><th>Hạng</th><th>Trong ngân sách N = ${budget}?</th></tr>` +
+    keys.map((k) => `<tr class="${k === "qsvm" ? "ours" : ""}"><td>${D.models[k]}</td><td>${fmt(r.rank[k])}</td>
+      <td>${r.rank[k] <= budget ? "có" : "không"}</td></tr>`).join("");
+}
+
+function circuit(r) {
+  const svg = $("circuit");
+  const n = 15, rowH = 26, left = 150, w = 700, h = n * rowH + 30;
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.setAttribute("width", w);
+  svg.setAttribute("height", h);
+  const accent = cssVar("--accent"), line = cssVar("--line"), panel = cssVar("--panel"), ink = cssVar("--ink");
+  let s = "";
+  const y = (k) => 20 + k * rowH;
+  const xRY = left + 20, xRZ = left + 120, xC1 = left + 225, xC2 = left + 270, xM = left + 330;
+  for (let k = 0; k < n; k++) {
+    const [fa, fb] = D.qubit_features[k];
+    s += `<text x="4" y="${y(k) + 4}" font-size="11" class="muted">q${k} ${fa} · ${fb}</text>`;
+    s += `<line x1="${left}" x2="${xM + 60}" y1="${y(k)}" y2="${y(k)}" stroke="${line}" stroke-width="1.2"/>`;
+    const da = Math.min(1, Math.abs(r.a[k] - Math.PI / 2) / 1.2), db = Math.min(1, Math.abs(r.b[k]) / 2.4);
+    s += `<rect x="${xRY}" y="${y(k) - 10}" width="84" height="20" rx="3" fill="${accent}" fill-opacity="${0.12 + 0.75 * da}" stroke="${accent}"/>`;
+    s += `<text x="${xRY + 42}" y="${y(k) + 4}" font-size="10" text-anchor="middle">RY ${r.a[k].toFixed(2)}</text>`;
+    s += `<rect x="${xRZ}" y="${y(k) - 10}" width="84" height="20" rx="3" fill="${accent}" fill-opacity="${0.12 + 0.75 * db}" stroke="${accent}"/>`;
+    s += `<text x="${xRZ + 42}" y="${y(k) + 4}" font-size="10" text-anchor="middle">RZ ${r.b[k].toFixed(2)}</text>`;
+    s += `<rect x="${xM}" y="${y(k) - 10}" width="46" height="20" rx="3" fill="${panel}" stroke="${ink}"/>`;
+    s += `<text x="${xM + 23}" y="${y(k) + 4}" font-size="10" text-anchor="middle">⟨σ⟩</text>`;
+  }
+  for (let k = 0; k < n - 1; k++) {
+    const x = k % 2 === 0 ? xC1 : xC2;
+    s += `<line x1="${x}" x2="${x}" y1="${y(k)}" y2="${y(k + 1)}" stroke="${ink}" stroke-width="1.5"/>`;
+    s += `<circle cx="${x}" cy="${y(k)}" r="4" fill="${ink}"/><circle cx="${x}" cy="${y(k + 1)}" r="4" fill="${ink}"/>`;
+  }
+  s += `<text x="${xC1 + 22}" y="${h - 4}" font-size="10" text-anchor="middle" class="muted">CZ chẵn · lẻ</text>`;
+  svg.innerHTML = s;
+}
+
+function observables(r) {
+  const svg = $("obs");
+  const m = r.ideal.length, bw = 9, w = m * bw + 60, h = 220, mid = 110, sc = 90;
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.setAttribute("width", w);
+  svg.setAttribute("height", h);
+  const accent = cssVar("--accent"), chip = cssVar("--chip"), line = cssVar("--line");
+  let s = `<line x1="40" x2="${w}" y1="${mid}" y2="${mid}" stroke="${line}"/>`;
+  for (const v of [1, 0.5, -0.5, -1]) {
+    s += `<line x1="40" x2="${w}" y1="${mid - v * sc}" y2="${mid - v * sc}" stroke="${line}" stroke-dasharray="2 4"/>`;
+    s += `<text x="34" y="${mid - v * sc + 4}" font-size="10" text-anchor="end" class="muted">${v}</text>`;
+  }
+  const groups = [["X", 0, 15], ["Y", 15, 15], ["Z", 30, 15], ["XX", 45, 14], ["YY", 59, 14], ["ZZ", 73, 14]];
+  for (const [name, start, len] of groups) {
+    const x0 = 44 + start * bw;
+    s += `<text x="${x0 + (len * bw) / 2}" y="${h - 4}" font-size="10" text-anchor="middle" class="muted">⟨${name}⟩</text>`;
+    s += `<line x1="${x0 - 2}" x2="${x0 - 2}" y1="12" y2="${h - 18}" stroke="${line}"/>`;
+  }
+  r.ideal.forEach((v, i) => {
+    const x = 44 + i * bw, top = v >= 0 ? mid - v * sc : mid;
+    s += `<rect x="${x}" y="${top}" width="${bw - 2}" height="${Math.max(0.5, Math.abs(v) * sc)}" fill="${accent}" fill-opacity="0.75"><title>${D.observables[i]} lý tưởng ${v}</title></rect>`;
+  });
+  if (r.chip) {
+    r.chip.forEach((v, i) => {
+      const x = 44 + i * bw + (bw - 2) / 2;
+      s += `<circle cx="${x}" cy="${mid - Math.max(-1.1, Math.min(1.1, v)) * sc}" r="2.6" fill="${chip}"><title>${D.observables[i]} chip ${v}</title></circle>`;
+    });
+  }
+  svg.innerHTML = s;
+  $("obs-note").textContent = r.chip
+    ? "Chấm màu cam là số đo thật trên chip Tuna-17 (4.096 shot mỗi mạch). ⟨Z⟩ và ⟨ZZ⟩ khớp sát lý thuyết; ⟨X⟩, ⟨Y⟩ co lại do mất pha."
+    : "Giao dịch này chưa được đo trên chip; cột xanh là giá trị lý tưởng theo định lý dạng đóng. Chọn giao dịch có ghi \"có số đo chip\" để so.";
+}
+
+function modelsTable() {
+  const head = `<tr><th>Mô hình</th><th>AP</th><th>Precision@100</th><th>Recall@100</th><th>F1@100</th><th>Báo nhầm@100</th><th>µs / giao dịch</th></tr>`;
+  const body = D.summary.slice().sort((a, b) => b.ap - a.ap).map((m) => `<tr class="${m.key === "qsvm" ? "ours" : ""}">
+    <td>${m.label}</td><td>${m.ap.toFixed(3)} ± ${m.ap_sd.toFixed(3)}</td><td>${m["precision@100"].toFixed(2)}</td>
+    <td>${m["recall@100"].toFixed(2)}</td><td>${m["f1@100"].toFixed(3)}</td><td>${(100 * m["false_alarm_rate@100"]).toFixed(3)}%</td>
+    <td>${m.us_per_tx.toFixed(1)}</td></tr>`).join("");
+  $("models").innerHTML = head + body;
+}
+
+function moneyChart() {
+  const svg = $("money");
+  const w = 760, h = 260, l = 70, r = 190, t = 14, b = 34;
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.setAttribute("width", w);
+  svg.setAttribute("height", h);
+  const ns = Object.keys(D.money.qsvm).map(Number).sort((a, b) => a - b);
+  const keys = ["qsvm", "random_forest", "logistic", "xgboost", "svm_rbf"];
+  const all = keys.flatMap((k) => ns.map((n) => D.money[k][String(n)]));
+  const lo = Math.floor(Math.min(...all) / 500) * 500, hi = Math.ceil(Math.max(...all) / 500) * 500;
+  const X = (n) => l + ((n - ns[0]) / (ns[ns.length - 1] - ns[0])) * (w - l - r);
+  const Y = (v) => t + (1 - (v - lo) / (hi - lo)) * (h - t - b);
+  const line = cssVar("--line"), colors = [cssVar("--accent"), cssVar("--ok"), cssVar("--muted"), cssVar("--chip"), cssVar("--alert")];
+  let s = "";
+  for (let v = lo; v <= hi; v += 500) {
+    s += `<line x1="${l}" x2="${w - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${line}" stroke-dasharray="2 4"/>`;
+    s += `<text x="${l - 6}" y="${Y(v) + 4}" font-size="10" text-anchor="end" class="muted">${fmt(v)}</text>`;
+  }
+  for (const n of ns) s += `<text x="${X(n)}" y="${h - 14}" font-size="10" text-anchor="middle" class="muted">${n}</text>`;
+  s += `<text x="${(l + w - r) / 2}" y="${h - 1}" font-size="10" text-anchor="middle" class="muted">N cảnh báo đầu</text>`;
+  s += `<line x1="${X(budget)}" x2="${X(budget)}" y1="${t}" y2="${h - b}" stroke="${cssVar("--alert")}" stroke-dasharray="4 3"/>`;
+  keys.forEach((k, i) => {
+    const pts = ns.map((n) => `${X(n)},${Y(D.money[k][String(n)])}`).join(" ");
+    s += `<polyline points="${pts}" fill="none" stroke="${colors[i]}" stroke-width="${k === "qsvm" ? 3 : 1.6}"/>`;
+    ns.forEach((n) => { s += `<circle cx="${X(n)}" cy="${Y(D.money[k][String(n)])}" r="${k === "qsvm" ? 3.5 : 2.5}" fill="${colors[i]}"/>`; });
+    s += `<text x="${w - r + 10}" y="${t + 14 + i * 18}" font-size="11" style="fill:${colors[i]}">${D.models[k]}</text>`;
+  });
+  svg.innerHTML = s;
+}
+
+function render() { summary(); queue(); detail(); moneyChart(); }
+$("budget").addEventListener("input", (e) => { budget = Number(e.target.value); $("budget-v").textContent = budget; render(); });
+$("reveal").addEventListener("change", (e) => { reveal = e.target.checked; render(); });
+modelsTable();
+render();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+</script>
