@@ -496,25 +496,25 @@ và số gian lận bắt được trong 50/100/200 cảnh báo đầu tiên. So
 \begin{table}[H]
 \centering\small
 \caption{Trên \f{valid.csv} (56.957 dòng, 57 gian lận). Lý tưởng, seed 0--9, 360 + 2.160 dòng train.
-``Sụp'' là seed có AP $<0{,}6$.}
+``Sụp'' là seed có AP $<0{,}6$. Hai dòng QSVM là bản ghép 25 mô hình.}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lccc}
 \toprule
 Mô hình & AP, v3 (một sai số chuẩn) & ROC-AUC, v3 & AP, v2 (điểm tốt nhất) \\
 \midrule
-QSVM mạch đã khóa, bagging 25 & $0{,}748\pm0{,}002$ (0 sụp) & 0,952 & $0{,}741\pm0{,}044$ (1 sụp) \\
-QSVM bỏ CZ, bagging 25 & $0{,}752\pm0{,}006$ (0 sụp) & 0,964 & $0{,}708\pm0{,}167$ (1 sụp) \\
+QSVM mạch đã khóa & $0{,}748\pm0{,}002$ (0 sụp) & 0,952 & $0{,}741\pm0{,}044$ (1 sụp) \\
+QSVM bỏ CZ & $0{,}752\pm0{,}006$ (0 sụp) & 0,964 & $0{,}708\pm0{,}167$ (1 sụp) \\
 Rừng ngẫu nhiên & $0{,}765\pm0{,}004$ & 0,971 & $0{,}756\pm0{,}010$ \\
 Hồi quy logistic & $0{,}762\pm0{,}018$ & 0,975 & $0{,}748\pm0{,}030$ \\
 SVM-RBF & $0{,}715\pm0{,}077$ (1 sụp) & 0,968 & $0{,}678\pm0{,}121$ (3 sụp) \\
-ZZ map, kernel fidelity, bagging 25$^{*}$ & $0{,}644\pm0{,}030$ & 0,956 & -- \\
-ZZ map, kernel projected$^{*}$ & $0{,}681\pm0{,}025$ & 0,955 & -- \\
-ZZ không nhân 2 (trưởng nhóm), fidelity, bagging 25$^{*}$ & $0{,}586\pm0{,}049$ & 0,952 & -- \\
-ZZ không nhân 2, projected, bagging 25$^{*}$ & $0{,}537\pm0{,}081$ & 0,942 & -- \\
-RYRZ+CX (gói Knights, 6 qubit), fidelity & $0{,}740\pm0{,}011$ & 0,960 & -- \\
+ZZ, fidelity$^{*}$ & $0{,}644\pm0{,}030$ & 0,956 & -- \\
+ZZ, projected$^{*}$ & $0{,}681\pm0{,}025$ & 0,955 & -- \\
+ZZ hệ số 1 (trưởng nhóm), fidelity$^{*}$ & $0{,}586\pm0{,}049$ & 0,952 & -- \\
+ZZ hệ số 1, projected$^{*}$ & $0{,}537\pm0{,}081$ & 0,942 & -- \\
+RYRZ+CX (Knights), fidelity & $0{,}740\pm0{,}011$ & 0,960 & -- \\
 RYRZ+CX, projected & $0{,}726\pm0{,}007$ & 0,962 & -- \\
 \multicolumn{4}{p{0.9\linewidth}}{\footnotesize $^{*}$ Thí điểm 3 seed (0--2); cùng seed, QSVM mạch đã khóa đạt $0{,}746$. Độ rộng $c$ của ZZ chuẩn
-luôn được chọn ở biên dưới của lưới (0,25); bản ZZ không nhân 2 dùng $c=1$, tức $x\in(0,\pi)$ như trưởng nhóm. RYRZ+CX: 10 seed;
+luôn được chọn ở biên dưới của lưới (0,25); bản ZZ hệ số 1 (không nhân 2) dùng $c=1$; các bản fidelity và ZZ hệ số 1 là bản ghép 25 mô hình, tức $x\in(0,\pi)$ như trưởng nhóm. RYRZ+CX: 10 seed;
 kernel fidelity cần một mạch cho mỗi cặp mẫu nên không chạy được trên chip ở quy mô train này. Brickwork ZZ của trưởng nhóm:
 đang chạy (\f{runs/lead_brickwork_s0-2.*}).} \\
 \bottomrule
