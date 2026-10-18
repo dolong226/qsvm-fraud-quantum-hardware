@@ -1,0 +1,1042 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{xcolor}
+\usepackage{caption,subcaption}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{quantikz2,positioning,arrows.meta,shapes.geometric}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}{../figures/}}
+\definecolor{boxfill}{HTML}{F3F6FB}
+\definecolor{accent}{HTML}{1F4E9A}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\emergencystretch}{3em}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\f}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\expv}[1]{\langle #1\rangle}
+\newcommand{\CZ}{\mathrm{CZ}}
+\newcommand{\CX}{\mathrm{CX}}
+\newtheorem{dinhly}{Định lý}
+\newtheorem{menhde}{Mệnh đề}
+\newtheorem{bode}{Bổ đề}
+\newtheorem{hequa}{Hệ quả}
+\theoremstyle{definition}
+\newtheorem{dinhnghia}{Định nghĩa}
+\theoremstyle{remark}
+\newtheorem*{nhanxet}{Nhận xét}
+
+\title{\textbf{Quantum Support Vector Machine với projected quantum kernel\\ cho phát hiện gian lận thẻ trên phần cứng lượng tử thật}\\[4pt]
+\large Đủ 30 features, 15 qubit trên Tuna-17 và 30 qubit trên Baihua: thiết kế, kiểm chứng, đánh giá công bằng và kinh tế}
+\author{Đội HVTC -- Học viện Tài chính\\ \small AI-Quantum Challenge 2026, hạng mục Ứng dụng lượng tử}
+\date{Bản thảo ngày 19 tháng 10 năm 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Bài viết trình bày một Quantum Support Vector Machine (QSVM) phát hiện gian lận thẻ trên bộ dữ liệu ULB
+(284.807 giao dịch, 30 features), chạy trên phần cứng lượng tử thật. Thiết kế xuất phát từ ZZ feature map của Havlíček và cộng sự:
+chúng tôi chứng minh cổng CZ chính là một tương tác ZZ với hệ số cố định, rồi xây một feature map một lớp gồm $R_Y R_Z$ trên
+15 qubit và một chuỗi 14 cổng CZ (độ sâu 5), đo theo ba cơ sở để lấy 87 kỳ vọng làm projected quantum kernel. Một định lý
+dạng đóng cho biết chính xác giá trị mà chip phải đo; định lý này được kiểm chứng bằng hai mô phỏng độc lập (sai số
+$10^{-15}$) và trên chip Tuna-17 ($\expv{Z}$, $\expv{ZZ}$: $r=0{,}986$ trên 1.313 giao dịch). Mạch 30 qubit chạy trên chip Baihua
+không cần SWAP; kernel tính từ số đo chip tách lớp ngang kernel lý tưởng (AUC 0,949 so với 0,950).
+
+\noindent Trên tập phát triển (56.957 giao dịch, 57 gian lận), QSVM đạt average precision (AP) $0{,}748\pm0{,}002$ (10 seed): cao nhất trong
+các quantum kernel chạy được trên chip (ZZ feature map projected 0,729; brickwork ZZ 0,733; RYRZ+CX 0,726), hơn SVM-RBF cổ điển
+(0,715), thấp hơn random forest (0,765) và logistic regression (0,762). Mọi lựa chọn được ghi trước khi xem kết quả, và mọi đối chứng
+được báo cáo kể cả khi bất lợi: bản bỏ CZ đạt cùng mức, nên entanglement không đóng góp vào chất lượng; đo riêng cơ sở $Z$ cũng đạt
+cùng mức. Về kinh tế, QSVM chặn được 63,4\% giá trị gian lận trong 100 cảnh báo đầu, bằng các mô hình cổ điển. Mô phỏng shot noise
+chính xác cho thấy chất lượng giữ nguyên khi giảm từ 4.096 xuống 64 shot, hạ chi phí phần cứng từ 6,12 xuống 0,98~USD mỗi giao
+dịch; tuy vậy, cả phương án lọc hai tầng lẫn ghép mô hình đều chưa tạo lợi thế kinh tế so với đối chứng cổ điển. Chúng tôi không
+tuyên bố quantum advantage; đóng góp là một quy trình có kiểm chứng để đưa QSVM họ ZZ lên phần cứng thật với đủ 30 features,
+cùng một phép đo định lượng về điều kiện để lượng tử có ý nghĩa kinh tế.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% =====================================================================================
+\section{Giới thiệu}
+
+\subsection{Bài toán}
+
+Gian lận thẻ gây tổn thất 33,41 tỷ USD trên toàn cầu năm 2024~\cite{nilson1298}. Tại EU/EEA, khoảng 83\% giá trị gian lận thẻ nằm ở
+giao dịch không xuất trình thẻ~\cite{ebaecb2025}; tại Việt Nam, theo Visa, 93\% gian lận ở chiều phát hành thẻ đến từ thanh toán thẻ
+trực tuyến~\cite{visa2025}, trong khi thanh toán không dùng tiền mặt tăng 42,21\% về số lượng năm 2025~\cite{vnetrade}. Về mặt kỹ
+thuật, đây là bài toán \emph{xếp hạng cảnh báo} trên dữ liệu cực kỳ mất cân bằng (khoảng 0,17\% giao dịch là gian lận): đội kiểm duyệt
+chỉ xem được $N$ cảnh báo đầu mỗi ngày, nên mô hình phải đưa giao dịch gian lận lên đầu danh sách. Chỉ số phù hợp là average
+precision (AP)~\cite{saito2015} và số tiền gian lận nằm trong $N$ cảnh báo đầu.
+
+\subsection{Vì sao thử lượng tử, và thử một cách trung thực}
+
+Quantum kernel methods~\cite{havlicek2019,schuld2019} ánh xạ dữ liệu vào không gian Hilbert $2^n$ chiều và dùng độ tương đồng
+giữa các trạng thái lượng tử làm kernel cho SVM. Với một số feature map, kernel được cho là khó tính trên máy cổ điển~\cite{havlicek2019},
+và có những bài toán dựng sẵn mà mô hình lượng tử học tốt hơn~\cite{huang2021,liu2021}. Trên dữ liệu thật dạng bảng, bằng chứng
+còn yếu: các đánh giá có hệ thống cho thấy mô hình cổ điển thường bắt kịp hoặc vượt~\cite{bowles2024}. Trong phát hiện gian lận,
+các kết quả ``lượng tử thắng'' chủ yếu đến từ mô phỏng hoặc dữ liệu đã rút gọn mạnh~\cite{kyriienko2022,grossi2022}, còn các so sánh
+trực tiếp trên dữ liệu lớn thì random forest thắng~\cite{fd4qc2025} (mục~\ref{sec:related}).
+
+Vì vậy chúng tôi đặt câu hỏi theo hướng kỹ thuật và kiểm chứng được, không theo hướng tuyên bố ưu thế:
+
+\begin{enumerate}[label=\textbf{RQ\arabic*.}]
+\item Một QSVM có \emph{chạy được trên chip lượng tử thật} với \emph{đủ 30 features} của dữ liệu, ở quy mô hàng nghìn mạch không?
+\item Số đo trên chip có \emph{khớp lý thuyết} không, và nhiễu phần cứng ảnh hưởng tới chất lượng phân loại bao nhiêu?
+\item So \emph{công bằng} với mô hình cổ điển mạnh \emph{và} với các mạch lượng tử chuẩn (ZZ feature map và biến thể) thì QSVM đứng ở đâu?
+\item QSVM có \emph{giá trị kinh tế} không, và cần điều kiện gì để có?
+\end{enumerate}
+
+\subsection{Đóng góp}
+
+\begin{enumerate}
+\item \textbf{Một feature map dẫn xuất từ ZZ feature map, chạy nông trên chip.} Mệnh đề~\ref{prop:cz} chỉ ra $\CZ$ là một tương tác $ZZ$
+với hệ số cố định. Từ đó, mạch của chúng tôi giữ khung ``lớp cục bộ rồi lớp ZZ'' của Havlíček và cộng sự, nhưng nạp dữ liệu vào cả biên
+độ ($R_Y$) lẫn pha ($R_Z$) và dùng $\CZ$ gốc của chip: 15 qubit, 14 CZ, độ sâu 5, nạp đủ 30 features (mục~\ref{sec:method}).
+\item \textbf{Một định lý dạng đóng} cho mọi kỳ vọng mà chip đo (Định lý~\ref{thm:closed}), dùng để thiết kế nhanh, kiểm chứng số đo
+chip, và giải thích vai trò của từng cổng.
+\item \textbf{Thực nghiệm phần cứng ở quy mô lớn}: hàng nghìn mạch 15 qubit trên Tuna-17 (Quantum Inspire), một mạch 30 qubit
+(mỗi feature một qubit) trên Baihua (Quafu) không chèn SWAP; học và chấm hoàn toàn trên số đo chip (đang hoàn tất, mục~\ref{sec:e2e}).
+\item \textbf{Đánh giá có kiểm soát}: cùng dữ liệu, cùng quy tắc chọn siêu tham số, nhiều seed, đối chứng cổ điển và lượng tử; kế hoạch
+đánh giá được ghi trước khi xem kết quả, và các kết quả bất lợi được báo cáo nguyên trạng.
+\item \textbf{Phân tích kinh tế định lượng}: số tiền chặn được, chi phí phần cứng theo bảng giá công khai, điều kiện hòa vốn, và một
+phép đo ngân sách shot cho thấy chi phí giảm 6,2 lần không mất chất lượng.
+\end{enumerate}
+
+\subsection{Góc nhìn của đội}
+
+Phát hiện gian lận thẻ bằng học máy lượng tử không phải đề tài mới. Chúng tôi không cố khác biệt bằng mọi giá, mà \emph{làm lại một bài toán
+đã được nhiều nhóm thử, theo các cách đã được kiểm chứng}, trong điều kiện của sinh viên Việt Nam: chip lượng tử truy cập miễn phí từ
+Việt Nam (Tuna-17, Baihua), dữ liệu công khai, và bối cảnh kinh tế Việt Nam. Mục~\ref{sec:related} ghi rõ chúng tôi học gì từ mỗi công trình.
+
+% =====================================================================================
+\section{Công trình liên quan và các đội đạt giải}\label{sec:related}
+
+\subsection{Quantum kernel methods}
+
+Havlíček và cộng sự~\cite{havlicek2019} đề xuất ZZ feature map và hai cách dùng nó trên chip IBM: variational classifier và quantum
+kernel estimation. Schuld và Killoran~\cite{schuld2019} hình thức hóa quan điểm ``feature Hilbert space''. Huang và cộng sự~\cite{huang2021}
+chỉ ra dữ liệu có thể giúp mô hình cổ điển bắt kịp mô hình lượng tử, và đề xuất \emph{projected quantum kernel} dựa trên ma trận mật
+độ rút gọn. Thanasilp và cộng sự~\cite{thanasilp2024} chứng minh fidelity kernel nhiều qubit bị \emph{exponential concentration}, nặng
+hơn khi có nhiễu và khi đo toàn cục. Shaydulin và Wild~\cite{shaydulin2022}, Canatar và cộng sự~\cite{canatar2023} cho thấy bandwidth
+(thu nhỏ góc) là yếu tố quyết định khả năng tổng quát hóa. Bowles, Ahmed và Schuld~\cite{bowles2024} so sánh có hệ thống các mô hình
+QML với cổ điển trên nhiều bộ dữ liệu và kết luận cổ điển thường tốt hơn; họ khuyến nghị đối chứng chặt chẽ, mà chúng tôi áp dụng.
+
+\subsection{Học máy lượng tử cho phát hiện gian lận}
+
+\begin{table}[H]
+\centering\small
+\caption{Các công trình về QML cho gian lận tài chính và phần chúng tôi học.}\label{tab:papers}
+\begin{tabularx}{\textwidth}{p{0.2\textwidth}LL}
+\toprule
+Công trình & Nội dung và kết quả so với cổ điển & Chúng tôi áp dụng \\
+\midrule
+Kyriienko, Magnusson (Exeter, HSBC), 2022~\cite{kyriienko2022} & Quantum kernel cho one-class SVM trên dữ liệu gian lận thẻ, mô phỏng tới
+20 qubit; AP cao hơn kernel RBF khoảng 15\% ở 20 qubit & AP làm chỉ số chính; so trực tiếp với SVM-RBF \\
+Grossi và cộng sự (IBM), 2022~\cite{grossi2022} & QSVM trên máy IBM với dữ liệu thanh toán thẻ thật đã rút gọn mạnh; bản ghép
+lượng tử--cổ điển tăng độ chính xác; tác giả lưu ý kết quả phụ thuộc mạnh vào cách chọn features & Phép thử ghép QSVM với cổ điển,
+có đối chứng là cặp hai mô hình cổ điển (mục~\ref{sec:hybrid}) \\
+El Alami và cộng sự, 2026~\cite{elalami2026} & So VQC, SQNN, EQNN cho gian lận thẻ; thử năm loại nhiễu lượng tử; VQC tốt nhất (F1 0,88) &
+Kiểm tra độ bền với nhiễu: đo trên chip thật và mô phỏng shot noise \\
+Cardaioli và cộng sự (FD4QC), 2025~\cite{fd4qc2025} & So QSVM, VQC, mạng lai với cổ điển trên dữ liệu rửa tiền của IBM; random forest
+thắng rõ (F1 0,87); QSVM tốt nhất trong nhóm lượng tử; đề xuất kiến trúc ``cổ điển trước, lượng tử bổ sung'' & Quy trình lọc hai tầng
+(mục~\ref{sec:shortlist}) \\
+Archer Materials, 2026~\cite{archer2026} & Mạng nơ-ron lượng tử trên chip IQM Garnet 20 qubit (Amazon Braket); trên chip bắt 18/19
+gian lận của một tập kiểm tra nhỏ, báo động nhầm nhiều hơn mô phỏng; công ty nói chưa vượt cổ điển & Báo song song chip và mô phỏng,
+nói thẳng khi chưa vượt cổ điển \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Các cuộc thi và đội đạt giải}
+
+\begin{table}[H]
+\centering\small
+\caption{Các cuộc thi lượng tử có bài về gian lận hoặc QML trên chip.}\label{tab:contests}
+\begin{tabularx}{\textwidth}{p{0.22\textwidth}LL}
+\toprule
+Cuộc thi & Đội đạt giải và cách làm & Nhận xét \\
+\midrule
+Fujitsu Quantum Simulator Challenge 2023, trao giải tại Delft 01/2024~\cite{fujitsu2024} & 43 đội, 17 quốc gia. Giải ba: Qkrishi và
+Bloq Quantum, ``Optimized quantum kernels for credit card fraud detection'', chạy trên máy mô phỏng 39 qubit & Cùng đề tài với chúng
+tôi; không công bố số liệu so với cổ điển \\
+qBraid HAQS 2022~\cite{qbraid2022,haqsrepo} & Thử thách QML: VQC theo Havlíček và cộng sự, bắt buộc chạy trên thiết bị của Amazon Braket,
+dữ liệu nhị phân tự sinh; vòng phân định là quantum kernel estimator cho SVM. Đội Qualition thắng nhánh VQC với chi phí chạy chip
+25,58~USD; đội CSDL thắng chung cuộc & Dữ liệu dạng bài tập (nhiều đội đạt 100\%); không so với cổ điển \\
+City of London $\times$ IBM, 11/2025~\cite{cityoflondon2025} & Gian lận là một nhánh thi, có quyền dùng chip IBM; đội WarwiQC
+thắng chung cuộc với tối ưu danh mục đầu tư & Đội thắng không thuộc nhánh gian lận \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Nhận xét.} (i) Ở mọi nguồn chúng tôi tìm được, ``lượng tử thắng'' chỉ xuất hiện trong mô phỏng, trên dữ liệu rút gọn, hoặc khi
+chỉ so với SVM-RBF; so với random forest trên dữ liệu thật thì cổ điển thắng. Kết quả của chúng tôi khớp bức tranh này: QSVM hơn
+SVM-RBF nhưng thua random forest. (ii) Không công trình nào kể trên có phân tích kinh tế bằng tiền hay chi phí phần cứng theo giao dịch.
+(iii) Các bài thắng giải hackathon chủ yếu chạy mô phỏng hoặc vài mạch trên chip; học và chấm hoàn toàn trên chip ở quy mô hàng nghìn
+mạch là điểm chúng tôi bổ sung.
+
+% =====================================================================================
+\section{Kiến thức nền}\label{sec:background}
+
+\subsection{SVM và kernel}
+
+Một SVM~\cite{cortes1995} học hàm quyết định $f(x)=\sum_i\alpha_iy_ik(x_i,x)+b$, chỉ cần kernel $k$ đối xứng, nửa xác định dương.
+Với dữ liệu mất cân bằng, chúng tôi dùng $f(x)$ làm điểm xếp hạng. Siêu tham số là $C$ (phạt lỗi) và độ rộng kernel.
+
+\subsection{Quantum feature map và hai họ quantum kernel}
+
+Một quantum feature map nạp dữ liệu $x$ vào trạng thái $\ket{\psi(x)}=U(x)\ket{0}^{\otimes n}$. Có hai cách lấy kernel:
+
+\begin{itemize}
+\item \textbf{Fidelity kernel}~\cite{havlicek2019}: $k_F(x,x')=|\langle\psi(x)|\psi(x')\rangle|^2$. Trên chip, $k_F(x,x')$ là xác suất ra
+chuỗi toàn 0 của mạch $U(x')^\dagger U(x)$ (Hình~\ref{fig:kernels}a): \emph{một mạch cho mỗi cặp mẫu}, tức $N(N-1)/2$ mạch để học
+và $m$ mạch (số support vector) cho mỗi giao dịch mới.
+\item \textbf{Projected kernel}~\cite{huang2021}: chiếu trạng thái về ma trận mật độ rút gọn $\rho_k(x)$ của từng qubit rồi dùng
+kernel Gaussian $k_P(x,x')=\exp\!\big(-\gamma\sum_k\lVert\rho_k(x)-\rho_k(x')\rVert_F^2\big)$. Mỗi mẫu chỉ cần đo vài quan sát
+cục bộ (Hình~\ref{fig:kernels}b): \emph{số mạch tỷ lệ tuyến tính với số mẫu}.
+\end{itemize}
+
+Với một qubit, $\rho_k=\tfrac12(I+\expv{X_k}X+\expv{Y_k}Y+\expv{Z_k}Z)$, nên
+$\lVert\rho_k(x)-\rho_k(x')\rVert_F^2=\tfrac12\sum_{P\in\{X,Y,Z\}}(\expv{P_k}_x-\expv{P_k}_{x'})^2$. Do đó kernel Gaussian trên vector
+$(\expv{X_k},\expv{Y_k},\expv{Z_k})_k$ chính là projected kernel của Huang và cộng sự. Chúng tôi thêm các tương quan láng giềng
+$\expv{X_kX_{k+1}},\expv{Y_kY_{k+1}},\expv{Z_kZ_{k+1}}$, một phần thông tin của ma trận mật độ hai qubit, đọc từ cùng các shot.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.48\textwidth}\centering
+\begin{quantikz}[row sep=0.25cm,column sep=0.3cm]
+\lstick{$\ket{0}$} & \gate[3]{U(x)} & \gate[3]{U^\dagger(x')} & \meter{} \\
+\lstick{$\ket{0}$} & & & \meter{} \\
+\lstick{$\ket{0}$} & & & \meter{}
+\end{quantikz}
+\caption{Fidelity kernel: $k_F=\Pr(000)$, một mạch cho mỗi cặp $(x,x')$.}
+\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\centering
+\begin{quantikz}[row sep=0.25cm,column sep=0.3cm]
+\lstick{$\ket{0}$} & \gate[3]{U(x)} & \gate{B_P} & \meter{} \\
+\lstick{$\ket{0}$} & & \gate{B_P} & \meter{} \\
+\lstick{$\ket{0}$} & & \gate{B_P} & \meter{}
+\end{quantikz}
+\caption{Projected kernel: ba mạch cho mỗi $x$ ($P=X,Y,Z$), kernel tính trên máy cổ điển.}
+\end{subfigure}
+\caption{Hai cách tính quantum kernel trên chip. $B_X=R_Y(-\pi/2)$, $B_Y=R_X(\pi/2)$, $B_Z=I$ xoay cơ sở đo về $Z$.}
+\label{fig:kernels}
+\end{figure}
+
+\subsection{ZZ feature map}\label{sec:zz}
+
+Theo quy ước Qiskit~\cite{qiskitzz}, ZZ feature map là
+\begin{equation}
+U_{\mathrm{ZZ}}(x)=U_\Phi(x)H^{\otimes n},\qquad
+U_\Phi(x)=\exp\!\Big(i\sum_k\phi_k(x)Z_k+i\sum_{(k,l)\in E}\phi_{kl}(x)Z_kZ_l\Big),
+\label{eq:zz}
+\end{equation}
+với $\phi_k(x)=x_k$, $\phi_{kl}(x)=(\pi-x_k)(\pi-x_l)$, $E$ là tập cạnh; bản chuẩn lặp khối này hai lần. Mỗi tương tác phân rã thành
+$\CX$--$P(\cdot)$--$\CX$ (Hình~\ref{fig:zzblock}).
+
+\begin{figure}[H]
+\centering
+\begin{quantikz}[row sep=0.3cm,column sep=0.25cm]
+\lstick{$q_0$} & \gate{H} & \gate{P(2x_0)} & \ctrl{1} & \qw & \ctrl{1} & \qw & \qw & \qw & \\
+\lstick{$q_1$} & \gate{H} & \gate{P(2x_1)} & \targ{} & \gate{P(2(\pi-x_0)(\pi-x_1))} & \targ{} & \ctrl{1} & \qw & \ctrl{1} & \\
+\lstick{$q_2$} & \gate{H} & \gate{P(2x_2)} & \qw & \qw & \qw & \targ{} & \gate{P(2(\pi-x_1)(\pi-x_2))} & \targ{} &
+\end{quantikz}
+\caption{Một khối ZZ feature map trên 3 qubit nối thẳng (quy ước Qiskit). Bản chuẩn lặp khối này hai lần.}
+\label{fig:zzblock}
+\end{figure}
+
+\paragraph{Hệ số 2.} Cổng pha $P(\lambda)=\mathrm{diag}(1,e^{i\lambda})=e^{i\lambda/2}R_Z(\lambda)$. Vì $Z=\mathrm{diag}(1,-1)$,
+$\exp(i\phi Z)=e^{i\phi}P(-2\phi)$; tương tự $\exp(i\phi Z_kZ_l)$ tương đương $\CX$--$P(-2\phi)$--$\CX$ sai khác pha toàn cục. Vậy viết
+$\exp(i\phi Z)$ của bài báo thành cổng cần góc $2\phi$. Dấu trừ chỉ đổi trạng thái thành liên hợp phức; vì $H$ thực, xác suất đo và
+kernel không đổi. Kiểm tra số (4 qubit): trạng thái Qiskit có hệ số 2 trùng công thức bài báo (độ chồng lấp $1{,}000000$); bỏ hệ số 2
+cho độ chồng lấp $0{,}07$, tức một feature map khác.
+
+\begin{bode}[Một khối ZZ đo theo $Z$ không mang thông tin]\label{lem:uniform}
+Với mọi $x$ và mọi chuỗi bit $b$, $|\langle b|U_\Phi(x)H^{\otimes n}|0\rangle|^2=2^{-n}$.
+\end{bode}
+\begin{proof}
+$H^{\otimes n}\ket{0}$ có mọi biên độ bằng $2^{-n/2}$; $U_\Phi(x)$ chéo trong cơ sở tính toán nên chỉ nhân mỗi biên độ với một pha.
+\end{proof}
+
+Bổ đề giải thích vì sao một phép thử ``có nhân 2 hay không'' bằng một khối đo theo $Z$ không phân biệt được hai cách, và vì sao
+cần hai khối hoặc fidelity kernel. Với hai khối, hai hệ số cho phân bố khác hẳn nhau (khoảng cách biến phân trung bình 0,63).
+
+% =====================================================================================
+\section{Phương pháp}\label{sec:method}
+
+\subsection{Dữ liệu}
+
+Bộ ULB/Worldline~\cite{dalpozzolo2015,kaggle}: giao dịch thẻ châu Âu trong hai ngày tháng 9/2013, 284.807 giao dịch, 492 gian lận,
+30 features (\f{Time}, \f{V1}--\f{V28} là thành phần PCA, \f{Amount}). Chia theo thời gian để mô phỏng triển khai thật:
+
+\begin{table}[H]
+\centering\small
+\caption{Chia dữ liệu theo thời gian (phiên bản \f{modeling_data.zip}, 13/10/2026).}
+\begin{tabular}{lrrl}
+\toprule
+Tập & Số dòng & Gian lận & Dùng để \\
+\midrule
+\f{train.csv} & 170.888 & 360 & học, chọn siêu tham số (time-forward folds) \\
+\f{valid.csv} & 56.957 & 57 & phát triển, so sánh thiết kế \\
+\f{test.csv} & 56.962 & 75 & chấm một lần, khi cả đội đồng ý (chưa dùng) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mỗi seed học trên cả 360 gian lận và 2.160 giao dịch hợp lệ lấy ngẫu nhiên từ train (cỡ này được chọn vì QSVM tăng từ 1.080 lên 2.160
+dòng hợp lệ nhưng bất ổn ở 4.320). Hai điểm công khai: bộ dữ liệu còn dòng trùng (18/360 gian lận trong train trùng nhau hoàn toàn) nhưng
+không dòng valid hay test nào trùng dòng train; tập test ULB đã từng được xem ở một giai đoạn khác của dự án đội, nên chúng tôi không gọi nó
+là ``chưa từng dùng''.
+
+\subsection{Mã hóa}\label{sec:encoding}
+
+Mọi tham số chuẩn hóa được fit trên toàn bộ \f{train.csv}:
+\begin{enumerate}
+\item \textbf{Robust z}: $z_j=(v_j-\mathrm{median}_j)/\mathrm{IQR}_j$, ít nhạy với đuôi dài của dữ liệu tài chính.
+\item \textbf{Trọng số feature}: $w_j=\max\big(0{,}1,\ (s_j/\max_is_i)^2\big)$, $s_j=|\mathrm{AUC}_j-0{,}5|$ là độ tách lớp đơn biến trên
+train. Cả 30 features được giữ; feature yếu chỉ làm trạng thái dịch chuyển ít hơn.
+\item \textbf{Ánh xạ góc}, với $u_j=w_jz_j$, $s=2$:
+\begin{equation}
+a=\tfrac{\pi}{2}+\arctan(u/s)\in(0,\pi)\quad(\text{ô }R_Y),\qquad b=2\arctan(u/s)\in(-\pi,\pi)\quad(\text{ô }R_Z).
+\label{eq:angles}
+\end{equation}
+\item \textbf{Gán feature}: 15 features có $s_j$ lớn nhất vào ô $R_Y$ của 15 qubit, 15 features còn lại vào ô $R_Z$.
+\end{enumerate}
+
+$\arctan$ đơn điệu, bị chặn và không cắt: không giá trị nào bị ép về biên. (Một QuantileTransformer fit trên train ép toàn bộ \f{Time}
+của valid về cùng góc $\pi$, vì mọi \f{Time} của valid lớn hơn \f{Time} lớn nhất của train.) Ở ô $R_Y$, trung vị cho $a=\pi/2$: qubit nằm
+trên \emph{xích đạo} Bloch, nơi góc $R_Z$ hiện rõ nhất trong $\expv{X},\expv{Y}$ (công thức~\eqref{eq:bloch}). Đưa trung vị về xích đạo
+tăng AUC từ 0,94 lên 0,95--0,97 trong thí điểm.
+
+\subsection{Mạch}\label{sec:circuit}
+
+\begin{dinhnghia}[Mạch đã khóa]
+Với $n=15$ qubit, qubit $k$ nhận hai góc $(a_k,b_k)$:
+\begin{equation}
+U(x)=C\cdot\bigotimes_{k=1}^{n}R_Z(b_k)R_Y(a_k),\qquad C=\prod_{k=1}^{n-1}\CZ_{k,k+1}.
+\label{eq:locked}
+\end{equation}
+Các CZ trên cạnh chẵn chạy song song, sau đó đến cạnh lẻ: $C$ có độ sâu 2, toàn mạch có độ sâu 5 kể cả xoay cơ sở đo.
+\end{dinhnghia}
+
+\begin{menhde}[CZ là một tương tác ZZ với hệ số cố định]\label{prop:cz}
+$\CZ_{kl}=\exp\!\big(i\tfrac{\pi}{4}(I-Z_k-Z_l+Z_kZ_l)\big)$. Do đó $\CZ=P(\tfrac{\pi}{2})\otimes P(\tfrac{\pi}{2})\cdot\CX\,(I\otimes P(-\tfrac{\pi}{2}))\,\CX$
+sai khác pha toàn cục.
+\end{menhde}
+\begin{proof}
+$\CZ=\mathrm{diag}(1,1,1,-1)=\exp(i\pi\ket{11}\bra{11})$ và $\ket{11}\bra{11}=\tfrac14(I-Z_k)(I-Z_l)$. Số hạng $Z_kZ_l$ với hệ số $\pi/4$
+là $\CX$--$P(-\pi/2)$--$\CX$ (mục~\ref{sec:zz}); các số hạng $-Z_k$, $-Z_l$ là pha cục bộ $P(\pi/2)$.
+\end{proof}
+
+Vậy $C$ có cùng dạng với $U_\Phi$ trong~\eqref{eq:zz}: tích các pha $Z_kZ_{k+1}$ trên chuỗi, với hệ số $\pi/4$ \emph{cố định} thay vì
+$(\pi-x_k)(\pi-x_{k+1})$. Mạch đã khóa là một biến thể của ZZ feature map, khác ở hai điểm: (i) lớp cục bộ $R_Z(b)R_Y(a)$ thay cho $H$ rồi
+pha, nên dữ liệu vào cả biên độ lẫn pha; (ii) hệ số tương tác cố định. $C$ là một mạch Clifford; trên $\ket{+}^{\otimes n}$ nó tạo trạng
+thái cụm một chiều~\cite{raussendorf2001,hein2004}. Họ ``xoay cục bộ + một lớp CZ'' cũng là dạng hardware-efficient phổ
+biến~\cite{kandala2017}. Hình~\ref{fig:block} vẽ một khối ở ba dạng, Hình~\ref{fig:circuit5} vẽ mạch trên 5 qubit kèm phép đo; mạch
+15 qubit đầy đủ ở Phụ lục~\ref{app:circuits}.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{\textwidth}\centering
+\begin{quantikz}[row sep=0.3cm,column sep=0.25cm]
+\lstick{$q_0$} & \gate{H} & \gate{R_Y(\theta_0)} & \gate{P(b_0+\frac{\pi}{2})} & \ctrl{1} & \qw & \ctrl{1} & \\
+\lstick{$q_1$} & \gate{H} & \gate{R_Y(\theta_1)} & \gate{P(b_1+\frac{\pi}{2})} & \targ{} & \gate{P(-\frac{\pi}{2})} & \targ{} &
+\end{quantikz}
+\caption{Viết theo khung ZZ (Hình~\ref{fig:zzblock}): $\theta=a-\pi/2=\arctan(u/2)$; pha tương tác $P(-\pi/2)$ không đổi.}
+\end{subfigure}\\[6pt]
+\begin{subfigure}{0.48\textwidth}\centering
+\begin{quantikz}[row sep=0.3cm,column sep=0.3cm]
+\lstick{$q_0$} & \gate{R_Y(a_0)} & \gate{R_Z(b_0)} & \ctrl{1} & \\
+\lstick{$q_1$} & \gate{R_Y(a_1)} & \gate{R_Z(b_1)} & \control{} &
+\end{quantikz}
+\caption{Dạng chạy trên chip: $H$ và $R_Y(\theta)$ gộp thành $R_Y(a)$, $a=\pi/2+\theta$.}
+\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\centering
+\begin{quantikz}[row sep=0.3cm,column sep=0.3cm]
+\lstick{$q_0$} & \gate{H} & \gate{P(2x_0)} & \ctrl{1} & \qw & \ctrl{1} & \\
+\lstick{$q_1$} & \gate{H} & \gate{P(2x_1)} & \targ{} & \gate{P(\phi_{01})} & \targ{} &
+\end{quantikz}
+\caption{ZZ chuẩn để so: $\phi_{01}=2(\pi-x_0)(\pi-x_1)$ phụ thuộc dữ liệu.}
+\end{subfigure}
+\caption{Một khối hai qubit. (a) và (b) cho cùng trạng thái sai khác pha toàn cục (đã kiểm bằng \f{scripts/draw_blocks.py}). Pha cục bộ
+cộng $\pi/2$ ở qubit giữa chuỗi thành $\pi$ (hai cạnh), ở hai đầu là $\pi/2$.}
+\label{fig:block}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{quantikz}[row sep=0.22cm,column sep=0.28cm]
+\lstick{$q_0$} & \gate{R_Y(a_0)} & \gate{R_Z(b_0)} & \ctrl{1} & \qw & \gate{B_P} & \meter{} \\
+\lstick{$q_1$} & \gate{R_Y(a_1)} & \gate{R_Z(b_1)} & \control{} & \ctrl{1} & \gate{B_P} & \meter{} \\
+\lstick{$q_2$} & \gate{R_Y(a_2)} & \gate{R_Z(b_2)} & \ctrl{1} & \control{} & \gate{B_P} & \meter{} \\
+\lstick{$q_3$} & \gate{R_Y(a_3)} & \gate{R_Z(b_3)} & \control{} & \ctrl{1} & \gate{B_P} & \meter{} \\
+\lstick{$q_4$} & \gate{R_Y(a_4)} & \gate{R_Z(b_4)} & \qw & \control{} & \gate{B_P} & \meter{}
+\end{quantikz}
+\caption{Mạch đã khóa thu gọn về 5 qubit. Lớp CZ thứ nhất trên cạnh chẵn, thứ hai trên cạnh lẻ. Mỗi giao dịch chạy ba mạch với
+$B_X=R_Y(-\pi/2)$, $B_Y=R_X(\pi/2)$, $B_Z=I$. Bản thật có 15 qubit, 14 CZ, nạp 30 features.}
+\label{fig:circuit5}
+\end{figure}
+
+\subsection{Định lý dạng đóng}\label{sec:theorem}
+
+Sau lớp cục bộ, qubit $k$ ở trạng thái thuần với vector Bloch
+\begin{equation}
+r_k=(x_k,y_k,z_k)=(\sin a_k\cos b_k,\ \sin a_k\sin b_k,\ \cos a_k).
+\label{eq:bloch}
+\end{equation}
+Quy ước biên $z_0=z_{n+1}=1$ (đánh số qubit $1..n$ trong mục này).
+
+\begin{dinhly}\label{thm:closed}
+Với $\ket{\psi}=C\bigotimes_k\ket{r_k}$ như~\eqref{eq:locked}, với mọi $k$:
+\begin{align*}
+\expv{Z_k}&=z_k, & \expv{X_k}&=z_{k-1}x_kz_{k+1}, & \expv{Y_k}&=z_{k-1}y_kz_{k+1},\\
+\expv{Z_kZ_{k+1}}&=z_kz_{k+1}, & \expv{X_kX_{k+1}}&=z_{k-1}y_ky_{k+1}z_{k+2}, & \expv{Y_kY_{k+1}}&=z_{k-1}x_kx_{k+1}z_{k+2}.
+\end{align*}
+\end{dinhly}
+\begin{proof}
+Theo bức tranh Heisenberg, $\expv{P}_\psi=\expv{C^\dagger PC}_\varphi$ với $\ket{\varphi}=\bigotimes_k\ket{r_k}$, và $C^\dagger=C$. Các
+quy tắc liên hợp Pauli qua CZ~\cite{gottesman1997,nielsen2010}: $\CZ_{ab}X_a\CZ_{ab}=X_aZ_b$, $\CZ_{ab}Y_a\CZ_{ab}=Y_aZ_b$,
+$\CZ_{ab}Z_a\CZ_{ab}=Z_a$; mọi CZ không chạm qubit $k$ giao hoán với $P_k$. Suy ra $CX_kC=Z_{k-1}X_kZ_{k+1}$, $CY_kC=Z_{k-1}Y_kZ_{k+1}$,
+$CZ_kC=Z_k$. Với hai qubit láng giềng,
+$CX_kX_{k+1}C=Z_{k-1}(X_kZ_k)(Z_{k+1}X_{k+1})Z_{k+2}=Z_{k-1}(-iY_k)(iY_{k+1})Z_{k+2}=Z_{k-1}Y_kY_{k+1}Z_{k+2}$, tương tự cho $Y_kY_{k+1}$.
+Trên trạng thái tích, kỳ vọng của tích Pauli bằng tích các kỳ vọng một qubit $x_k,y_k,z_k$.
+\end{proof}
+
+\begin{hequa}[Vai trò của entanglement]\label{cor:ent}
+Không có CZ thì $\expv{X_k}=x_k$, $\expv{Y_k}=y_k$: mỗi quan sát chỉ phụ thuộc feature của đúng một qubit. Có CZ, các quan sát $X,Y$
+là \emph{tích bậc 3--4} của hàm feature ở các qubit láng giềng, nên kernel nhìn thấy tương tác giữa các feature đặt cạnh nhau. Quan sát
+$Z$ và $ZZ$ không đổi khi bỏ CZ, vì CZ chéo.
+\end{hequa}
+
+\begin{hequa}[Mô phỏng được bằng máy cổ điển]\label{cor:sim}
+Cả $6n-3=87$ features tính được trong thời gian $O(n)$. Mạch đã khóa \emph{không mang lại ưu thế tính toán}; giá trị của định lý là
+cho biết chính xác chip phải đo ra gì, để kiểm chứng phần cứng và thiết kế nhanh.
+\end{hequa}
+
+\paragraph{Kiểm chứng độc lập.} Định lý được cài ở \f{analytic_one_layer} và khớp ba cách tính độc lập: mô phỏng statevector NumPy của dự
+án (sai số $6\times10^{-16}$ trên 64 dòng valid), Qiskit \f{Statevector} (40 dòng, 87 kỳ vọng, sai lệch lớn nhất $8{,}2\times10^{-15}$),
+và số đo chip (mục~\ref{sec:chip}).
+
+\subsection{Kernel, bộ phân loại và bagging}
+
+Với $\Phi(x)\in\mathbb{R}^{87}$ là vector kỳ vọng,
+\begin{equation}
+k(x,x')=\exp\!\Big(-\gamma\,\tfrac12\lVert\Phi(x)-\Phi(x')\rVert^2\Big),\qquad
+\gamma=\frac{g}{\operatorname{median}_{i,j}\tfrac12\lVert\Phi(x_i)-\Phi(x_j)\rVert^2},
+\label{eq:kernel}
+\end{equation}
+$(g,C)\in\{0{,}25;0{,}5;1;2;4\}\times\{0{,}1;1;10\}$. Mô hình cuối là bagging~\cite{breiman1996} của 25 SVM, mỗi SVM học trên một mẫu
+bootstrap lấy riêng trong từng lớp; điểm cuối là trung bình thứ hạng. Bagging dùng chung số đo lượng tử, không tốn thêm mạch.
+
+\subsection{Chọn siêu tham số: time-forward folds và quy tắc một sai số chuẩn}\label{sec:select}
+
+Mọi mô hình, lượng tử và cổ điển, chọn siêu tham số \emph{chỉ trên train} bằng time-forward folds~\cite{bergmeir2012}: sắp dòng train
+theo \f{Time}, chia 5 khối, học trên các khối trước, kiểm tra trên khối 3, 4, 5. Điểm mỗi fold là AP có trọng số để tỷ lệ gian lận bằng
+tỷ lệ thật của train (0,21\%). Random folds bị loại vì làm SVM-RBF chọn tham số quá lớn và sụp trên valid.
+
+Quy tắc một sai số chuẩn~\cite[mục 7.10]{hastie2009}: gọi $p^\star$ là điểm lưới có AP trung bình cao nhất, $\mathrm{SE}=\mathrm{sd}/\sqrt3$
+của nó; trong các điểm có AP $\ge$ AP$(p^\star)-\mathrm{SE}$, chọn điểm đơn giản nhất ($C$ nhỏ nhất rồi $g$ nhỏ nhất cho SVM; $C$ nhỏ nhất
+cho logistic; \f{min_samples_leaf} lớn nhất cho random forest). Quy tắc áp dụng như nhau cho mọi mô hình.
+
+\subsection{Ghi trước và lịch sử khóa}\label{sec:prereg}
+
+Rủi ro ``khu vườn rẽ nhánh'': chọn trên cùng một tập nhiều lần làm điểm trên tập đó lạc quan~\cite{cawley2010}. Biện pháp của chúng tôi:
+(i) mỗi quyết định được ghi vào \f{runs/locked_design.json} kèm thời điểm trước khi chạy phần phụ thuộc; (ii) báo cáo trung bình và độ
+lệch chuẩn qua nhiều seed; (iii) giữ test để chấm một lần; (iv) khi buộc phải đổi sau khi xem valid, tăng phiên bản và báo cáo cả hai.
+
+\begin{table}[H]
+\centering\small
+\caption{Lịch sử khóa thiết kế (giờ Việt Nam).}
+\begin{tabularx}{\textwidth}{lL}
+\toprule
+Thời điểm & Thay đổi và lý do \\
+\midrule
+17/10 23:05 & \textbf{v1}: trọng số $w^4$. \\
+18/10 01:26 & \textbf{v2}: trọng số $w^2$. Kiểm tra 10 seed cho thấy ở $w^4$ bản bỏ CZ tốt hơn. Đổi sau khi xem valid: báo cáo cả hai. \\
+18/10 13:16 & \textbf{v3}: quy tắc một sai số chuẩn cho mọi mô hình. Kiểm tra rút lại dòng train cho thấy QSVM sụp 3/10 seed, mọi lần sụp
+đều do chọn $C=10$ (hơn $C\le1$ chỉ 0,005--0,02 trên fold, trong nhiễu; trên valid $C=10$ cho 0,17--0,35, $C\le1$ cho 0,70--0,77). \\
+18/10 17:55 & Ghi trước kế hoạch đánh giá trên chip (\f{chip_evaluation_plan}). \\
+19/10 01:10 & Ghi trước kế hoạch kinh tế ba phương án (\f{economic_plan}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================================
+\section{Triển khai trên phần cứng}\label{sec:hardware}
+
+\subsection{Quy trình bốn giai đoạn}
+
+Theo góp ý của trưởng nhóm, quy trình được tách thành bốn giai đoạn; đầu ra của mỗi giai đoạn được khóa trước khi sang giai đoạn sau.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.45cm,
+  box/.style={draw=accent,fill=boxfill,rounded corners=3pt,align=center,minimum height=1.55cm,text width=3.25cm,font=\small},
+  arr/.style={-{Stealth[length=2.5mm]},thick,accent}]
+\node[box] (a) {\textbf{1. Tạo mạch}\\ khung ZZ, CZ cố định\\ Định lý~\ref{thm:closed}};
+\node[box,right=of a] (b) {\textbf{2. Mã hóa}\\ robust z, $w^2$, arctan\\ 30 features $\to$ 15 qubit};
+\node[box,right=of b] (c) {\textbf{3. Chọn máy}\\ chuỗi qubit không SWAP\\ Tuna-17, Baihua};
+\node[box,right=of c] (d) {\textbf{4. Chạy}\\ hiệu chuẩn đọc, cổng\\ chất lượng, đánh giá};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
+\node[below=0.25cm of b,xshift=1.9cm,font=\footnotesize,text=gray] {mỗi mũi tên: đầu ra được ghi vào \f{locked_design.json} / \f{config.json} trước khi chạy tiếp};
+\end{tikzpicture}
+\caption{Quy trình bốn giai đoạn.}
+\end{figure}
+
+\subsection{Tiêu chí chọn máy và các máy đã thử}
+
+Tiêu chí: (1) truy cập được từ Việt Nam, miễn phí hoặc chi phí chấp nhận được; (2) có \emph{đường đi thẳng} đủ dài trên đồ thị nối để
+chạy chuỗi CZ không cần SWAP~\cite{li2019}; (3) CZ là cổng gốc; (4) hạn mức đủ cho khoảng $10^4$ mạch.
+
+\begin{table}[H]
+\centering\small
+\caption{Máy lượng tử đã thử (tháng 10/2026).}
+\begin{tabularx}{\textwidth}{lL}
+\toprule
+Máy & Thông tin và kết quả \\
+\midrule
+Tuna-17 (QuTech, Quantum Inspire~\cite{qi,tuna17}) & 17 transmon, 24 coupler, cổng gốc CZ, RX, RY, RZ; miễn phí cho mục đích phi
+thương mại~\cite{qiterms}. Qua API: 5 mạch mỗi lô, tối đa 5 lô trong hàng đợi. \textbf{Máy chính}. \\
+Baihua (BAQIS, Quafu SQCLab~\cite{quafu}) & 156 qubit; bản hiệu chuẩn 18/10/2026: 154 qubit có số liệu (độ trung thực 1 qubit trung
+vị 0,999), 126/182 coupler (CZ trung vị 0,984), $T_1$ trung vị 70,6\,$\mu$s, $T_2$ trung vị 23,8\,$\mu$s. Hạn mức 1.000 task/ngày.
+\textbf{Thí điểm 30 qubit thành công}. \\
+Dongling (Quafu) & 84 qubit; từ chối mạch 30 qubit vì cụm qubit đạt ngưỡng trung thực nhỏ hơn 30. \\
+ScQ-P5 (Quafu) & 5 qubit; nhận job nhưng hàng đợi khoảng 1.700 task, không có kết quả. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Chọn chuỗi qubit}
+
+Trên Tuna-17, chuỗi 15 qubit 0--1--4--2--5--3--6--9--12--15--16--14--11--7--10 là một đường đi đơn trên đồ thị nối (Hình~\ref{fig:tuna}); đồ thị
+có cả đường Hamilton 17 qubit. Trên Baihua, chuỗi 30 qubit được chọn bằng beam search (độ rộng 400) cực đại
+$F(\pi)=\prod_kf_{1q}(q_k)\prod_kf_{\CZ}(q_k,q_{k+1})$ trên các qubit đã hiệu chuẩn: $F=0{,}509$, CZ yếu nhất 0,938. Sau biên dịch, mã kiểm tra
+số cổng hai qubit không đổi (không có SWAP). Lưu ý: server SQCLab vẫn biên dịch lại dù gửi \f{compile=False}, nên phải đọc lại mạch đã biên dịch.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.52\textwidth]{fig_tuna_chain.pdf}
+\caption{Đồ thị nối của Tuna-17 (lấy từ \f{config.json} của lần chạy) và chuỗi 15 qubit dùng cho mạch đã khóa (màu xanh); $k$ là chỉ số qubit
+logic trong~\eqref{eq:locked}.}
+\label{fig:tuna}
+\end{figure}
+
+\subsection{Quy trình chạy và giảm sai số đọc}
+
+\begin{enumerate}
+\item \textbf{Kiểm tra thứ tự bit}: một mạch chỉ lật qubit 0; kết quả đúng quy ước Qiskit.
+\item \textbf{Hiệu chuẩn đọc}: chèn mạch ``toàn 0'' và ``toàn 1'' sau mỗi 50 mẫu; ma trận nhầm lẫn $A_k$ của từng qubit. Xác suất biên một
+qubit hiệu chỉnh bằng $A_k^{-1}$, của cặp láng giềng bằng $(A_k\otimes A_{k+1})^{-1}$, theo mô hình nhiễu đọc dạng tích tensor~\cite{bravyi2021}.
+Lỗi đọc mỗi qubit trên Tuna-17: 0,6--5,1\% với $\ket0$, 1,6--8,7\% với $\ket1$.
+\item \textbf{Thứ tự ngẫu nhiên}: mẫu được xáo để trôi hiệu chuẩn không tương quan với lớp.
+\item \textbf{Chạy tiếp được}: mỗi lô lưu riêng; chạy lại chỉ gửi phần còn thiếu; một watchdog tự khởi động lại khi tiến trình dừng.
+\item \textbf{Cổng chất lượng}: trước khi dùng số đo để học, kiểm tra tương quan chip--lý tưởng theo từng loại quan sát và từng qubit. Ngày 17/10,
+Tuna-17 xuống cấp (qubit vật lý 0 và 6 chỉ đọc đúng $\ket1$ 57\% và 16\%); 1.045 mạch đo trong giai đoạn này bị tách riêng, không dùng; sau
+khi kiểm tra lại ($r=0{,}991$ trên 8 mẫu) phép đo được chạy lại từ đầu.
+\end{enumerate}
+
+Thông lượng quan sát trên Tuna-17 dao động 130--450 mạch mỗi giờ tùy tải hàng đợi chung; mỗi mạch 4.096 shot.
+
+% =====================================================================================
+\section{Thực nghiệm}\label{sec:experiments}
+
+\subsection{Thiết lập và đối chứng}
+
+Chỉ số chính: AP trên toàn bộ \f{valid.csv} (56.957 dòng, 57 gian lận), trung bình $\pm$ độ lệch chuẩn qua seed; kèm ROC-AUC và số tiền
+gian lận trong $N$ cảnh báo đầu. Mọi mô hình học trên cùng dòng của mỗi seed, cùng time-forward folds, cùng quy tắc một sai số chuẩn.
+
+\begin{itemize}
+\item \textbf{Cổ điển}: random forest (300 cây), logistic regression, SVM-RBF (cùng lưới $(g,C)$ với QSVM), trên 30 features đã chuẩn hóa.
+\item \textbf{ZZ feature map chuẩn} 15 qubit, hai khối, nạp lại dữ liệu~\cite{perezsalinas2020} (khối 1: features 1--15, khối 2: 16--30), với
+bandwidth $c$ (thu nhỏ góc) chọn trong lưới; cả fidelity kernel lẫn projected kernel. Mã đối chiếu với \f{ZZFeatureMap} của Qiskit tới sai số máy.
+\item \textbf{ZZ không nhân 2} (phép thử của trưởng nhóm trên Quafu), $x\in(0,\pi)$.
+\item \textbf{Brickwork ZZ} (ý tưởng của trưởng nhóm): 16 qubit, 15 cụm, mỗi cụm nạp 2 features bằng $H$, $R_Z(x_1)$, $R_Z(x_2)$, $\CX$,
+$R_Z((\pi-x_1)(\pi-x_2))$, $\CX$; 30 CX, độ sâu 10; projected kernel.
+\item \textbf{RYRZ+CX} (gói của một nhóm thành viên): 6 qubit, 5 khối $H$, $R_Y(\alpha x)R_Z(\alpha x)$, thang CX giữa các khối; cả hai kernel.
+\item \textbf{Bỏ CZ}: cùng mã hóa, cùng phép đo, $C=I$.
+\end{itemize}
+
+\subsection{Kết quả chính}
+
+\begin{table}[H]
+\centering\small
+\caption{AP trên toàn bộ valid, lý tưởng (không nhiễu), khóa v3. Cột ``chip'': chạy được trên chip ở quy mô train (3 mạch mỗi mẫu); fidelity
+kernel cần một mạch cho mỗi cặp. Cột cuối: số seed mà mạch đã khóa có AP cao hơn (cùng seed).}
+\label{tab:main}
+\setlength{\tabcolsep}{3pt}\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+Mô hình & Qubit & Chip & Seed & AP & ROC-AUC & Mạch khóa hơn \\
+\midrule
+\textbf{QSVM, mạch đã khóa (RY/RZ + CZ)} & 15 & có & 10 & $\mathbf{0{,}748\pm0{,}002}$ & 0,952 & -- \\
+QSVM, bỏ CZ & 15 & có & 10 & $0{,}752\pm0{,}006$ & 0,964 & -- \\
+Brickwork ZZ (trưởng nhóm), projected & 16 & có & 3 & $0{,}733\pm0{,}010$ & 0,967 & 2/3 \\
+ZZ chuẩn, góc nhỏ, projected & 15 & có & 3 & $0{,}729\pm0{,}015$ & 0,972 & 3/3 \\
+RYRZ+CX, projected & 6 & có & 10 & $0{,}726\pm0{,}007$ & 0,962 & 10/10 \\
+ZZ chuẩn, lưới góc cũ, projected & 15 & có & 3 & $0{,}681\pm0{,}025$ & 0,955 & 3/3 \\
+ZZ không nhân 2, projected & 15 & có & 3 & $0{,}537\pm0{,}081$ & 0,942 & 3/3 \\
+\midrule
+ZZ chuẩn, góc nhỏ, fidelity & 15 & không & 3 & $0{,}756\pm0{,}002$ & 0,965 & 0/3 \\
+RYRZ+CX, fidelity & 6 & không & 10 & $0{,}740\pm0{,}011$ & 0,960 & 7/10 \\
+ZZ chuẩn, lưới góc cũ, fidelity & 15 & không & 3 & $0{,}644\pm0{,}030$ & 0,956 & 3/3 \\
+ZZ không nhân 2, fidelity & 15 & không & 3 & $0{,}586\pm0{,}049$ & 0,952 & 3/3 \\
+\midrule
+Random forest & -- & -- & 10 & $0{,}765\pm0{,}004$ & 0,971 & 0/10 \\
+Logistic regression & -- & -- & 10 & $0{,}762\pm0{,}018$ & 0,975 & 1/10 \\
+SVM-RBF & -- & -- & 10 & $0{,}715\pm0{,}077$ & 0,968 & 8/10 \\
+\bottomrule
+\multicolumn{7}{p{0.95\linewidth}}{\footnotesize Trên seed 0--2, mạch đã khóa đạt 0,746. ``Góc nhỏ'': bandwidth $c\in\{0{,}05;0{,}1;0{,}25;0{,}5;1\}$,
+được chọn $c=0{,}05$ hoặc $0{,}1$; ``lưới cũ'': $c\in\{0{,}25;0{,}5;1\}$, luôn chọn biên dưới. Nguồn: \f{runs/summary_v3.md}.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_results.pdf}
+\caption{AP trên valid của các mô hình trong Bảng~\ref{tab:main}.}
+\label{fig:results}
+\end{figure}
+
+\paragraph{Đọc kết quả.}
+\begin{enumerate}
+\item Trong các quantum kernel \emph{chạy được trên chip} ở quy mô train (projected), mạch đã khóa cao nhất và ổn định nhất (độ lệch chuẩn 0,002).
+\item ZZ chuẩn với fidelity kernel và bandwidth nhỏ đạt 0,756, nhỉnh hơn khoảng 0,01 ở 3/3 seed, khớp kết quả về bandwidth~\cite{shaydulin2022,canatar2023}.
+Nhưng kernel này cần $N(N-1)/2\approx3{,}2$ triệu mạch để học với $N=2.520$, không khả thi trên chip.
+\item So với cổ điển: hơn SVM-RBF (bản kernel cổ điển tương ứng, vốn sụp ở 1/10 seed), thấp hơn random forest khoảng 0,017 ở cả 10 seed và thấp
+hơn logistic. Kết luận đúng là ``gần bằng'', không phải ``ngang''.
+\item Bandwidth quyết định: ZZ chuẩn từ 0,644 lên 0,756 chỉ nhờ mở rộng lưới $c$; bỏ hệ số 2 (góc lớn hơn về hiệu dụng) làm tụt mạnh.
+\end{enumerate}
+
+\subsection{Vai trò của entanglement}\label{sec:entanglement}
+
+Với khóa v3, bản có CZ đạt $0{,}748\pm0{,}002$, bản bỏ CZ $0{,}752\pm0{,}006$ (10 seed). Entanglement \emph{không} làm tăng chất lượng trên dữ liệu này.
+Trước v3, bản bỏ CZ hay sụp ở một số seed, trông như CZ ``làm ổn định'' mô hình; chẩn đoán cho thấy mọi lần sụp đều do bước chọn lấy $C=10$, nên
+kết luận đó đã được rút lại. Phép đo ngân sách shot (mục~\ref{sec:shots}) cho thêm một bằng chứng: chỉ dùng cơ sở $Z$, vốn không chịu tác động
+của CZ (Hệ quả~\ref{cor:ent}) nên là các tích cổ điển $\cos a_k$, $\cos a_k\cos a_{k+1}$, cũng đạt AP 0,75 trên valid.
+
+\subsection{Quá trình thiết kế}
+
+\begin{table}[H]
+\centering\small
+\caption{Tiến trình thiết kế (AP trên valid, lý tưởng; số seed trong ngoặc; quy tắc chọn trước v3).}
+\begin{tabularx}{\textwidth}{Lr}
+\toprule
+Thiết kế & AP \\
+\midrule
+10 qubit $\times$ 3 features, hai lớp CZ, chạy đầu tiên trên chip (1) & 0,03 \\
+15 qubit $\times$ 2 features, một lớp CZ, random folds (10) & $0{,}616\pm0{,}052$ \\
+\quad + time-forward folds (10) & $0{,}643\pm0{,}068$ \\
+\quad + mã hóa xích đạo, tương quan láng giềng (10) & $0{,}681\pm0{,}087$ \\
+\quad + trọng số $w^2$ (10) & $0{,}701\pm0{,}079$ \\
+\quad + bagging 25 SVM (10) & $0{,}731\pm0{,}042$ \\
+\quad + 2.160 dòng hợp lệ (10) & $0{,}741\pm0{,}044$ \\
+\quad + quy tắc một sai số chuẩn (khóa v3, 10) & $0{,}748\pm0{,}002$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Thiết kế đầu thất bại vì thiết kế, không vì nhiễu: tính lý tưởng đúng các mạch đã gửi cho thấy ngay cả khi không nhiễu thiết kế 10$\times$3 chỉ đạt
+AP 0,02--0,18, trong khi chip tái tạo $\expv{Z}$ với tương quan 0,95. Bài học: kiểm tra lý tưởng trước khi tốn giờ chip.
+
+\subsection{Chip so với lý thuyết}\label{sec:chip}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_chip_vs_ideal.pdf}
+\caption{Tuna-17, mạch đã khóa, 1.313 giao dịch train đầu tiên của lần đo chính (mỗi giao dịch 3 mạch, 4.096 shot), số đo đã hiệu chỉnh lỗi đọc so
+với Định lý~\ref{thm:closed}. Đường đứt: chip = lý tưởng.}
+\label{fig:chipideal}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Tương quan chip--lý tưởng $r$ (và hệ số co) theo loại quan sát.}
+\label{tab:chipr}
+\setlength{\tabcolsep}{3pt}\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+Lần chạy (số giao dịch) & $X$ & $Y$ & $Z$ & $XX$ & $YY$ & $ZZ$ \\
+\midrule
+Tuna-17, thiết kế 15$\times$2 đầu (68) & 0,91 & 0,82 & 0,997 & 0,61 & 0,84 & 0,989 \\
+Tuna-17, xích đạo, thí điểm (60) & 0,73 & 0,82 & 0,991 & 0,58 & 0,75 & 0,987 \\
+Tuna-17, mạch đã khóa, đo chính (1.313) & 0,61 (0,72) & 0,34 (0,61) & 0,986 (0,96) & 0,07 (0,30) & 0,74 (0,61) & 0,986 (0,92) \\
+Baihua, 30 qubit, thí điểm (60) & 0,86 & -- & 0,962 & -- & 0,92 & 0,951 \\
+\midrule
+Độ lệch chuẩn lý tưởng, mạch đã khóa & 0,155 & 0,045 & 0,362 & 0,013 & 0,122 & 0,229 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Đọc Hình~\ref{fig:chipideal} và Bảng~\ref{tab:chipr}.}
+\begin{enumerate}
+\item $\expv{Z}$, $\expv{ZZ}$ khớp gần như hoàn hảo ($r=0{,}986$, hệ số co 0,92--0,96): các quan sát này chỉ chịu nhiễu đọc và $T_1$.
+\item $\expv{Y}$ và $\expv{XX}$ có $r$ thấp \emph{không phải vì chip hỏng}, mà vì giá trị lý tưởng gần như không dao động: độ lệch chuẩn 0,045 và
+0,013, ngang sai số thống kê một kỳ vọng ($\le1/\sqrt{4096}=0{,}016$). Khi tín hiệu nhỏ hơn nhiễu, tương quan không đo được gì. Đây là hệ quả của
+mã hóa xích đạo: theo~\eqref{eq:bloch}, $y_k=\sin a_k\sin b_k$ nhỏ khi phần lớn $b_k$ gần 0.
+\item $\expv{X}$, $\expv{Y}$ co lại (hệ số 0,61--0,72) do mất pha ($T_2$); riêng qubit logic 0 và 1 (vật lý 0 và 1) đọc $\expv{X}$ kém ($r=-0{,}02$ và
+$0{,}41$, các qubit khác 0,79--0,99), khớp với tình trạng qubit vật lý 0 đã ghi nhận ngày 17/10.
+\item Tương quan ổn định qua 6 đoạn thời gian của lần đo ($\expv{Z}$: 0,99 ở cả 6 đoạn), tức chip không trôi trong lúc đo.
+\end{enumerate}
+
+\subsection{Dự đoán từ số đo chip}\label{sec:e2e}
+
+\begin{table}[H]
+\centering\small
+\caption{Các phép thử phân loại dùng số đo chip.}
+\label{tab:chippred}
+\begin{tabularx}{\textwidth}{p{0.22\textwidth}LL}
+\toprule
+Phép thử & Thiết lập & Kết quả \\
+\midrule
+Tuna-17, phía dự đoán & Bản khóa $w^4$, học trên lý tưởng, chấm 98 dòng valid (11 gian lận, có trọng số) đo trên chip & AP chip 0,737 = lý tưởng 0,737; hiệu số $-0{,}000$ [$-0{,}002$; 0,000] \\
+Tuna-17, phía học (kiểm tra code) & Học trên 697 dòng train đo trên chip, chấm đặc trưng lý tưởng của toàn valid & AP 0,738 so với 0,740 khi học trên lý tưởng; hiệu $-0{,}001$ [$-0{,}009$; 0,003] \\
+Baihua 30 qubit & 60 dòng train, kernel leave-one-out & AUC chip 0,949 (hiệu chỉnh đọc 0,950), lý tưởng 0,950 \\
+\textbf{Tuna-17, học và chấm hoàn toàn trên chip} & 2.520 dòng train + 500 dòng valid (57 gian lận), kế hoạch \f{chip_evaluation_plan} & \textbf{đang đo} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Baihua so với cổ điển trên cùng 60 mẫu.} Trên đúng 60 mẫu thí điểm (20 gian lận), cùng cách chấm leave-one-out: kernel Gaussian cổ
+điển trên cùng góc mã hóa 0,954, kernel lượng tử trên chip 0,949, random forest 0,948, logistic 0,946, SVM-RBF 0,930, kernel Gaussian trên features gốc
+0,910; khoảng tin cậy bootstrap 95\% rộng khoảng $\pm0{,}07$. Với 60 mẫu, các mô hình không phân biệt được; kết luận hợp lệ duy nhất là chip không
+làm giảm chất lượng kernel (\f{scripts/baihua_classical.py}).
+
+\paragraph{Kế hoạch học và chấm trên chip (ghi trước 18/10 17:55).} QSVM học trên số đo chip (đã hiệu chỉnh đọc) của 2.520 dòng train và chấm 500 dòng
+valid đo trên chip (57 gian lận + 443 hợp lệ, có trọng số đại diện toàn valid); tham chiếu là cùng quy trình trên đặc trưng lý tưởng của cùng các dòng,
+và ba mô hình cổ điển trên cùng dòng. Chỉ số chính: AP có trọng số, hiệu chip $-$ lý tưởng bằng paired stratified bootstrap 2.000 lần. Thành công nếu
+AP chip $\ge$ AP lý tưởng $-0{,}02$ hoặc khoảng tin cậy của hiệu chứa 0. Tại thời điểm viết, phép đo train tạm dừng ở 3.995/7.663 mạch để ưu tiên đo valid.
+
+% =====================================================================================
+\section{Đánh giá kinh tế}\label{sec:econ}
+
+\subsection{Chỉ số}
+
+Với ngân sách $N$ cảnh báo: \emph{số tiền chặn được} là tổng \f{Amount} của giao dịch gian lận trong $N$ giao dịch có điểm cao nhất; \emph{lợi ích ròng}
+là số tiền chặn được trừ $N\cdot c$, với $c$ là chi phí kiểm duyệt một cảnh báo (giả định, vì không có số liệu chính thức). Bộ dữ liệu không ghi đơn vị tiền
+của \f{Amount}; chúng tôi viết ``đơn vị'' và không quy đổi. Tập valid có 57 gian lận, tổng 12.231 đơn vị (trung vị 39,45; lớn nhất 2.125,87).
+
+\begin{table}[H]
+\centering\small
+\caption{Số tiền gian lận chặn được trên toàn bộ valid (khóa v3, trung bình 5 seed).}
+\label{tab:money}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{$N=50$} & \multicolumn{2}{c}{$N=100$} & \multicolumn{2}{c}{$N=200$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Mô hình & Số tiền & Số vụ & Số tiền & Số vụ & Số tiền & Số vụ \\
+\midrule
+QSVM (mạch đã khóa) & 7.755 & 41,6 & 7.757 & 44,0 & 7.758 & 44,4 \\
+Random forest & 7.431 & 41,8 & 7.759 & 45,4 & 7.761 & 46,0 \\
+Logistic & 7.558 & 41,2 & 7.744 & 43,6 & 7.761 & 44,2 \\
+SVM-RBF & 7.755 & 41,8 & 7.757 & 44,0 & 7.757 & 44,0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ở $N=100$, cả bốn mô hình chặn khoảng 63,4\% tổng tiền gian lận; khoảng 37\% còn lại nằm ở các giao dịch gian lận không mô hình nào xếp lên cao.
+Ở $N=50$, QSVM chặn hơn random forest 324 đơn vị ở 5/5 seed, từ khoảng một giao dịch giá trị lớn; SVM-RBF cổ điển đạt đúng mức này, nên lợi thế
+thuộc về \emph{họ phương pháp kernel}, không riêng lượng tử.
+
+\subsection{Chi phí phần cứng}
+
+Theo bảng giá Amazon Braket (truy cập 18/10/2026)~\cite{braket}: 0,30 USD mỗi task cộng giá mỗi shot; một mạch là một task. Với 3 mạch mỗi giao dịch,
+chi phí là $3(0{,}30+S\,p)$: 6,12 USD (Rigetti Cepheus, $p=0{,}000425$, $S=4.096$), 18,72 USD (IQM Garnet), và 983,94 USD (IonQ Forte). Tuna-17
+miễn phí nhưng chỉ cho mục đích phi thương mại~\cite{qiterms}, nên không dùng làm cơ sở chi phí. Chấm mọi giao dịch bằng lượng tử không hòa vốn:
+trên valid, tổng tiền gian lận khoảng 215 đơn vị trên 1.000 giao dịch, trong khi chấm 1.000 giao dịch tốn 6.120 USD với 4.096 shot, và vẫn
+980 USD với cấu hình rẻ nhất giữ được chất lượng (64 shot, mục~\ref{sec:shots}), kể cả khi QSVM bắt được mọi gian lận.
+
+\subsection{Phương án 1: ngân sách shot và cơ sở đo}\label{sec:shots}
+
+Câu hỏi: đo rẻ đến đâu thì chất lượng còn giữ? Chúng tôi mô phỏng shot noise \emph{chính xác}: với mỗi giao dịch và mỗi cơ sở, statevector 15 qubit được
+xoay về cơ sở đo và rút 4.096 chuỗi bit từ đúng phân bố của nó (bộ sinh số ngẫu nhiên gắn với mã giao dịch); phép đo $S$ shot dùng $S$ chuỗi đầu, nên các
+mức shot lồng nhau. Kiểm tra: sai số căn quân phương khớp lý thuyết $\sqrt{(1-\expv{P}^2)/S}$ ở mọi mức (ví dụ 0,0154 so với 0,0155 ở 4.096 shot; 0,125
+so với 0,124 ở 64 shot). Train và valid đều đo với $S$ shot (kịch bản học trên chip), rồi chạy nguyên pipeline v3.
+
+\begin{table}[H]
+\centering\small
+\caption{Ngân sách shot (3 seed). CV: AP time-forward trên train, dùng để chọn; valid: xác nhận. Chi phí: Rigetti Cepheus.}
+\label{tab:shots}
+\begin{tabular}{llcccccc}
+\toprule
+Cơ sở & Shot & Mạch & USD/giao dịch & AP CV & AP valid & Tiền @50 & Tiền @100 \\
+\midrule
+XYZ & lý tưởng & 3 & -- & 0,803 & 0,746 & 7.755 & 7.757 \\
+XYZ & 4.096 & 3 & 6,12 & 0,791 & 0,745 & 7.755 & 7.757 \\
+XYZ & 1.024 & 3 & 2,21 & 0,786 & 0,747 & 7.755 & 7.757 \\
+XYZ & 256 & 3 & 1,23 & 0,789 & 0,749 & 7.756 & 7.757 \\
+XYZ & \textbf{64} & 3 & \textbf{0,98} & 0,774 & \textbf{0,752} & \textbf{7.756} & \textbf{7.757} \\
+\midrule
+XY & 4.096 & 2 & 4,08 & 0,802 & 0,686 & 6.814 & 7.432 \\
+XY & 64 & 2 & 0,65 & 0,777 & 0,652 & 5.584 & 7.428 \\
+\midrule
+Z (cổ điển) & 4.096 & 1 & 2,04 & 0,785 & 0,749 & 7.755 & 7.757 \\
+Z (cổ điển) & 64 & 1 & 0,33 & 0,765 & 0,751 & 7.756 & 7.757 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_shots.pdf}
+\caption{AP theo số shot, ba tổ hợp cơ sở đo. Đường mảnh: lý tưởng.}
+\label{fig:shots}
+\end{figure}
+
+\paragraph{Kết quả, kể cả phần bất lợi.}
+\begin{enumerate}
+\item \textbf{XYZ giữ nguyên chất lượng tới 64 shot}: AP valid 0,752, số tiền chặn được không đổi; chi phí giảm từ 6,12 xuống 0,98 USD mỗi giao dịch (6,2 lần).
+Lý do: 87 features cùng đi vào một kernel Gaussian có bandwidth chọn theo trung vị khoảng cách, nên nhiễu độc lập trên từng feature bị trung bình hóa.
+\item \textbf{Quy tắc ghi trước chọn sai.} Quy tắc ``cấu hình rẻ nhất trong một sai số chuẩn của XYZ lý tưởng trên CV'' chọn XY ở 64 shot (0,65 USD). Valid
+\emph{không xác nhận}: XY chỉ đạt 0,65--0,69, kém XYZ khoảng 0,1. Nguyên nhân: sai số chuẩn trên 9 fold (0,032) quá rộng để phân biệt XY và XYZ trên train.
+Chúng tôi báo cáo nguyên trạng; phân tích với XYZ 64 shot bên dưới được dán nhãn \emph{sau khi xem valid}.
+\item \textbf{Đo riêng $Z$ cũng đạt 0,75.} Cơ sở $Z$ không chịu tác động của CZ, nên đây là features cổ điển; kết quả này khớp với đối chứng bỏ CZ
+(mục~\ref{sec:entanglement}).
+\end{enumerate}
+
+\subsection{Phương án 2: lọc hai tầng}\label{sec:shortlist}
+
+Mô hình cổ điển xếp hạng toàn bộ giao dịch; $K$ giao dịch đầu được xếp lại theo trung bình thứ hạng (trong danh sách ngắn) của mô hình cổ điển và QSVM;
+chi phí phần cứng là $K$ lần chi phí mỗi giao dịch. Đối chứng: xếp lại cùng danh sách bằng một mô hình cổ điển thứ hai. Điều kiện hòa vốn:
+$\Delta A\ge K\cdot p$, với $\Delta A$ là số tiền chặn thêm so với mô hình tầng một.
+
+\begin{table}[H]
+\centering\small
+\caption{Số tiền chặn thêm ở $N=50$ so với mô hình tầng một (trung bình 3 seed). QSVM: XYZ 64 shot (sau khi xem valid), 0,98 USD/giao dịch.}
+\label{tab:shortlist}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Tầng một & $K$ & Xếp lại bằng QSVM & Xếp lại bằng cổ điển (đối chứng) & Chi phí chip (USD) \\
+\midrule
+Logistic & 100 & $+166$ & $+282$ (SVM-RBF) & 98 \\
+Logistic & 200 & $+281$ & $+282$ (SVM-RBF) & 196 \\
+Random forest & 100--500 & $-1$ & 0 đến $+109$ (SVM-RBF) & 98--491 \\
+SVM-RBF & 100--500 & 0 & $-216$ (random forest) & 98--491 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Với logistic ở tầng một và $K=200$, QSVM chặn thêm 281 đơn vị với 196 USD phần cứng, tức qua ngưỡng hòa vốn \emph{so với logistic đứng một mình}.
+Nhưng SVM-RBF cổ điển làm đúng việc đó (282 đơn vị) với chi phí bằng 0. Với cấu hình ghi trước (XY 64 shot), xếp lại bằng QSVM làm \emph{giảm} số tiền
+chặn được với mọi mô hình tầng một. Phương án 2 không đạt tiêu chí thành công.
+
+\subsection{Phương án 3: ghép QSVM với cổ điển}\label{sec:hybrid}
+
+Trung bình thứ hạng của QSVM và một mô hình cổ điển trên toàn bộ giao dịch, đối tác chọn theo AP trên CV, đối chứng là cặp hai mô hình cổ điển tốt nhất. Kết
+quả trên CV: QSVM + SVM-RBF kém random forest + SVM-RBF 0,012 AP (cấu hình ghi trước; SE 0,007; tốt hơn ở 2/9 fold); QSVM + random forest kém 0,017 (XYZ 64
+shot; SE 0,015; 5/9 fold). Trên valid, QSVM + random forest đạt 0,758 so với 0,755 của cặp cổ điển, nhưng số tiền ở $N=50$ thấp hơn (7.431 so với 7.540).
+Phương án 3 không đạt tiêu chí. Điều này khác kết quả tích cực của Grossi và cộng sự~\cite{grossi2022} trên dữ liệu rút gọn; khác biệt có thể đến từ việc
+chúng tôi có đối chứng là cặp hai mô hình cổ điển.
+
+\subsection{Độ trễ và kịch bản ứng dụng ở Việt Nam}
+
+Chấm trên chip qua hàng đợi đám mây mất khoảng 15 giây tới 1 phút mỗi giao dịch, chưa kể thời gian chờ. Duyệt thẻ thời gian thực không khả thi; chỉ quy
+trình chịu độ trễ, như kiểm duyệt đơn trước giao hàng của thương mại điện tử, là hợp lý. Ở Việt Nam, thương mại điện tử khoảng 31 tỷ USD năm
+2025~\cite{moit2025}, NAPAS gửi hơn 3,4 triệu cảnh báo giao dịch đáng ngờ năm 2025~\cite{napas2026}, và các văn bản như Quyết định 2345/QĐ-NHNN đã siết
+xác thực giao dịch~\cite{qd2345}: nhu cầu xếp hạng cảnh báo cho đội kiểm duyệt là có thật. Chúng tôi không tìm được số liệu công khai về tỷ lệ gian lận
+thẻ và chi phí kiểm duyệt của merchant Việt Nam, nên không quy đổi kết quả sang tiền Việt Nam.
+
+\paragraph{Kết luận kinh tế.} Trên dữ liệu này, QSVM đạt giá trị phát hiện ngang các mô hình cổ điển tốt nhất; chi phí phần cứng có thể giảm 6,2 lần mà
+không mất chất lượng; nhưng chưa có lợi thế kinh tế so với đối chứng cổ điển. Điều kiện để có: một feature map mà phần lượng tử (các quan sát chịu tác
+động của entanglement) đem lại thông tin mô hình cổ điển không có, đủ để số tiền chặn thêm vượt $K\cdot p$; với $p\approx1$ USD và $K=200$, ngưỡng là
+khoảng 200 đơn vị mỗi lượt chấm.
+
+% =====================================================================================
+\section{Thảo luận}\label{sec:discussion}
+
+\subsection{Vậy lượng tử có ích gì?}
+
+Câu trả lời trung thực gồm ba phần. (1) \emph{Khả thi trên phần cứng}: một QSVM nạp đủ 30 features chạy được trên chip thật ở quy mô hàng nghìn mạch, và
+nhiễu phần cứng không làm giảm chất lượng phân loại trong các phép thử đã có. (2) \emph{Hiểu được và kiểm chứng được}: Định lý~\ref{thm:closed} cho biết chip
+phải đo ra gì, nhờ đó phân biệt được thiết kế kém với phần cứng kém (thiết kế đầu tiên thất bại vì thiết kế), và giải thích vì sao $\expv{Y}$, $\expv{XX}$
+có tương quan thấp. (3) \emph{Đo được điều kiện cần}: phần kinh tế cho một ngưỡng cụ thể mà phần lượng tử phải vượt.
+
+Cũng chính định lý cho thấy giới hạn: mạch một lớp CZ mô phỏng được trong $O(n)$, và các đối chứng (bỏ CZ, chỉ đo $Z$) đạt cùng mức. Vì vậy chất lượng
+hiện nay đến từ mã hóa và projected kernel nhiều hơn từ entanglement. Đây là kết luận chung của các đánh giá có hệ thống về QML trên dữ liệu
+bảng~\cite{bowles2024,huang2021}.
+
+\subsection{Giới hạn và đe dọa tính hợp lệ}
+
+\begin{enumerate}
+\item \textbf{Chọn thiết kế trên valid.} Nhiều thiết kế đã được so trên valid; hai lần khóa đổi sau khi xem valid. Con số valid của thiết kế chốt có phần lạc quan;
+test quyết định.
+\item \textbf{Test nhỏ.} 75 gian lận; khoảng tin cậy AP cỡ $\pm0{,}1$; khác biệt 0,017 với random forest sẽ không phân biệt được.
+\item \textbf{Một bộ dữ liệu, dữ liệu cũ} (châu Âu, 2013, features đã PCA); kết quả không suy trực tiếp ra Việt Nam 2026.
+\item \textbf{Kết quả học và chấm hoàn toàn trên chip chưa xong} (mục~\ref{sec:e2e}).
+\item \textbf{So sánh với ZZ chuẩn chỉ 3 seed}; brickwork và ZZ lưới mở rộng là thí điểm.
+\item \textbf{Mô phỏng shot noise bỏ qua nhiễu cổng và nhiễu đọc}; trên chip, hệ số co và qubit kém (mục~\ref{sec:chip}) có thể làm 64 shot kém hơn mô phỏng.
+\end{enumerate}
+
+\subsection{Hướng tiếp theo}
+
+\begin{enumerate}
+\item Hoàn tất học và chấm trên chip; chấm test một lần.
+\item Đo trên chip với 64--256 shot để kiểm tra kết quả ngân sách shot ngoài mô phỏng.
+\item Thử feature map có hệ số tương tác phụ thuộc dữ liệu nhưng vẫn nông (ví dụ một lớp $R_{ZZ}(\phi(x))$ thay CZ), vì entanglement cố định không đóng góp.
+\item Thử bandwidth nhỏ cho projected kernel của mạch đã khóa, theo kết quả ZZ fidelity góc nhỏ.
+\item Áp dụng cho dữ liệu giao dịch Việt Nam khi có nguồn công khai.
+\end{enumerate}
+
+% =====================================================================================
+\section{Kết luận}
+
+Chúng tôi đưa một QSVM họ ZZ feature map lên phần cứng lượng tử thật với đủ 30 features: 15 qubit trên Tuna-17 ở quy mô hàng nghìn mạch, 30 qubit trên
+Baihua không cần SWAP. Một định lý dạng đóng cho phép kiểm chứng từng số đo chip. Trong đánh giá có kiểm soát và ghi trước, QSVM cao nhất trong các quantum kernel
+chạy được trên chip, ổn định nhất trong mọi mô hình, hơn SVM-RBF và gần bằng random forest, logistic. Về kinh tế, QSVM chặn được cùng số tiền như mô hình
+cổ điển tốt nhất, và chi phí đo có thể giảm 6,2 lần không mất chất lượng; nhưng chưa có lợi thế kinh tế so với đối chứng cổ điển. Chúng tôi không tuyên bố quantum
+advantage. Giá trị của dự án là một quy trình minh bạch, tái lập được, mà sinh viên Việt Nam có thể chạy trên chip lượng tử miễn phí, và một ngưỡng cụ thể
+mà các feature map tương lai phải vượt để lượng tử có ý nghĩa kinh tế.
+
+\section*{Tái lập}
+
+Mã nguồn, số đo chip thô (nén) và nhật ký quyết định ở repo của đội. Các script chính: \f{encoding.py} (mã hóa, chuỗi cổng chung),
+\f{quantum_kernel_team.py} (khung mạch chung của đội), \f{qi_run.py} (Quantum Inspire), \f{sqc_run.py} (Quafu SQCLab), \f{kernel_lab.py} (mô phỏng, định lý
+dạng đóng), \f{classical_baseline.py}, \f{zz_baseline.py}, \f{lead_brickwork.py}, \f{knights_baseline.py}, \f{eval_hw_valid.py}, \f{eval_chip_trained.py},
+\f{economic_eval.py}, \f{shot_budget.py}, \f{econ_combine.py}, \f{paper_figures.py}. Hướng dẫn chạy từng bước trong \f{HUONG_DAN_CHAY.md}.
+
+\section*{Lời cảm ơn}
+
+Cảm ơn QuTech (Quantum Inspire) và BAQIS (Quafu) đã cho truy cập miễn phí phần cứng lượng tử; cảm ơn trưởng nhóm và các thành viên đã góp ý kiến trúc ZZ,
+brickwork và gói đối chứng RYRZ+CX.
+
+% =====================================================================================
+\appendix
+\section{Mạch đầy đủ}\label{app:circuits}
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=0.62\textheight]{locked_15q_native.pdf}
+\caption{Mạch đã khóa 15 qubit, dạng chạy trên chip. Nhãn dưới cổng là feature được nạp (ví dụ $a[\mathrm{V14}]$ là góc $R_Y$ của V14). Sau lớp CZ, mỗi
+giao dịch chạy ba lần với ba cơ sở đo; $\expv{\sigma}$ ký hiệu phép đo theo cơ sở được chọn.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{locked_15q_lead_form.pdf}
+\caption{Cùng mạch, vẽ theo khung ZZ của trưởng nhóm: $H$, $R_Y(\theta)$, pha $P$, rồi mỗi CZ viết thành $\CX$--$P(-\pi/2)$--$\CX$ (Mệnh đề~\ref{prop:cz}).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{zz_15q_2reps.pdf}
+\caption{Đối chứng ZZ feature map chuẩn 15 qubit, hai khối, nạp lại dữ liệu (features 1--15 rồi 16--30).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=0.66\textheight]{baihua_30q_native.pdf}
+\caption{Mạch 30 qubit trên Baihua: mỗi feature một qubit ($R_Y$), 29 CZ trên chuỗi đã chọn.}
+\end{figure}
+
+\section{Thiết kế đã khóa (v3)}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{lL}
+\toprule
+Thành phần & Giá trị \\
+\midrule
+Mạch & 15 qubit, mỗi qubit $R_Y(a)R_Z(b)$, một chuỗi 14 CZ (cạnh chẵn rồi cạnh lẻ); đo cơ sở $X,Y,Z$; 4.096 shot \\
+Mã hóa & robust z, trọng số $w^2$ (sàn 0,1), $s=2$, $R_Y$ xích đạo, 15 features mạnh nhất vào $R_Y$ \\
+Features & 45 kỳ vọng một qubit + 42 tương quan láng giềng = 87 \\
+Mô hình & SVM kernel Gaussian~\eqref{eq:kernel}; $(g,C)$ chọn bằng time-forward folds với quy tắc một sai số chuẩn; bagging 25 \\
+Dữ liệu học & 360 gian lận + 2.160 hợp lệ của train \\
+Mã định danh & \f{15x2 CZ s2 auc equator +corr w2} trong \f{runs/locked_design.json} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Các lần chạy trên phần cứng}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{lrrL}
+\toprule
+Lần chạy & Qubit & Mạch & Nội dung \\
+\midrule
+\f{tuna17-pilot} & 10 & 7 & Thí điểm đầu; kiểm tra thứ tự bit \\
+\f{tuna17-main} & 10 & 360 & Thiết kế 10$\times$3; dừng khi tính lý tưởng cho thấy thiết kế kém \\
+\f{tuna17-15x2} & 15 & 210 & Thiết kế 15$\times$2, 68 giao dịch \\
+\f{tuna17-15x2-eq-pilot} & 15 & 185 & Mã hóa xích đạo, 60 giao dịch \\
+\f{tuna17-locked-valid500} & 15 & 300 & Khóa v1, 98 giao dịch valid \\
+\f{tuna17-locked-train} & 15 & 140 & Khóa v1; dừng khi đổi sang $w^2$ \\
+\f{tuna17-w2-recheck} & 15 & 28 & Kiểm tra lại sau sự cố 17/10 \\
+\f{tuna17-locked-train-w2} & 15 & 3.995 / 7.663 & Đo chính, train của khóa hiện tại (tạm dừng, đo tiếp sau valid) \\
+\f{tuna17-locked-valid500-w2} & 15 & 125 / khoảng 1.530 & 500 dòng valid (đang chạy) \\
+\f{sqc/baihua30-pilot} & 30 & 185 & Baihua, 60 dòng train \\
+\f{sqc/dongling30-pilot} & 30 & -- & Bị từ chối \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================================
+\begin{thebibliography}{99}\small
+
+\bibitem{archer2026} Archer quantum fraud test advances on real hardware. \emph{IT Brief Australia}, 06/2026.
+\url{https://itbrief.com.au/story/archer-quantum-fraud-test-advances-on-real-hardware} (truy cập 19/10/2026).
+\bibitem{bergmeir2012} C. Bergmeir, J. M. Benítez. On the use of cross-validation for time series predictor evaluation. \emph{Information Sciences} (2012).
+\bibitem{bowles2024} J. Bowles, S. Ahmed, M. Schuld. Better than classical? The subtle art of benchmarking quantum machine learning models. arXiv:2403.07059 (2024).
+\bibitem{braket} Amazon Braket Pricing. \url{https://aws.amazon.com/braket/pricing/} (truy cập 18/10/2026).
+\bibitem{bravyi2021} S. Bravyi, S. Sheldon, A. Kandala, D. C. McKay, J. M. Gambetta. Mitigating measurement errors in multiqubit experiments. \emph{Phys. Rev. A} 103, 042605 (2021).
+\bibitem{breiman1996} L. Breiman. Bagging predictors. \emph{Machine Learning} 24, 123--140 (1996).
+\bibitem{canatar2023} A. Canatar, E. Peters, C. Pehlevan, S. M. Wild, R. Shaydulin. Bandwidth enables generalization in quantum kernel models. \emph{TMLR} (2023).
+\bibitem{fd4qc2025} M. Cardaioli và cộng sự. FD4QC: Application of classical and quantum-hybrid machine learning for financial fraud detection: a technical report. arXiv:2507.19402 (2025).
+\bibitem{cawley2010} G. C. Cawley, N. L. C. Talbot. On over-fitting in model selection and subsequent selection bias in performance evaluation. \emph{JMLR} 11, 2079--2107 (2010).
+\bibitem{cityoflondon2025} City of London Corporation. Quantum meets finance hackathon sparks next generation solutions in the City (11/2025).
+\url{https://news.cityoflondon.gov.uk/quantum-meets-finance-hackathon-sparks-next-generation-solutions-in-the-city/}
+\bibitem{cortes1995} C. Cortes, V. Vapnik. Support-vector networks. \emph{Machine Learning} 20, 273--297 (1995).
+\bibitem{dalpozzolo2015} A. Dal Pozzolo, O. Caelen, R. A. Johnson, G. Bontempi. Calibrating probability with undersampling for unbalanced classification. IEEE SSCI (2015).
+\bibitem{ebaecb2025} EBA và ECB. 2025 Report on Payment Fraud (EBA/REP/2025/40), 15/12/2025.
+\bibitem{elalami2026} M. El Alami, N. Innan, M. Shafique, M. Bennai. Comparative performance analysis of quantum machine learning architectures for credit card fraud detection.
+\emph{Applied Intelligence} 56, 83 (2026). arXiv:2412.19441.
+\bibitem{fujitsu2024} Fujitsu. Fujitsu announces winners of the Fujitsu Quantum Simulator Challenge (25/01/2024).
+\url{https://www.fujitsu.com/global/about/resources/news/press-releases/2024/0125-01.html}
+\bibitem{gottesman1997} D. Gottesman. Stabilizer codes and quantum error correction. Luận án tiến sĩ, Caltech (1997). arXiv:quant-ph/9705052.
+\bibitem{grossi2022} M. Grossi và cộng sự. Mixed quantum-classical method for fraud detection with quantum feature selection. arXiv:2208.07963 (2022).
+\bibitem{haqsrepo} qBraid. HAQS-2022, QML classifier challenge. \url{https://github.com/qBraid/HAQS-2022}
+\bibitem{hastie2009} T. Hastie, R. Tibshirani, J. Friedman. \emph{The Elements of Statistical Learning}, ấn bản 2. Springer (2009).
+\bibitem{havlicek2019} V. Havlíček, A. D. Córcoles, K. Temme, A. W. Harrow, A. Kandala, J. M. Chow, J. M. Gambetta. Supervised learning with quantum-enhanced feature spaces.
+\emph{Nature} 567, 209--212 (2019).
+\bibitem{hein2004} M. Hein, J. Eisert, H. J. Briegel. Multiparty entanglement in graph states. \emph{Phys. Rev. A} 69, 062311 (2004).
+\bibitem{huang2021} H.-Y. Huang và cộng sự. Power of data in quantum machine learning. \emph{Nature Communications} 12, 2631 (2021).
+\bibitem{kaggle} Machine Learning Group -- ULB. Credit Card Fraud Detection (Kaggle). \url{https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud}
+\bibitem{kandala2017} A. Kandala và cộng sự. Hardware-efficient variational quantum eigensolver for small molecules and quantum magnets. \emph{Nature} 549, 242--246 (2017).
+\bibitem{kyriienko2022} O. Kyriienko, E. B. Magnusson. Unsupervised quantum machine learning for fraud detection. arXiv:2208.01203 (2022).
+\bibitem{li2019} G. Li, Y. Ding, Y. Xie. Tackling the qubit mapping problem for NISQ-era quantum devices. ASPLOS (2019).
+\bibitem{liu2021} Y. Liu, S. Arunachalam, K. Temme. A rigorous and robust quantum speed-up in supervised machine learning. \emph{Nature Physics} 17, 1013--1017 (2021).
+\bibitem{moit2025} Bộ Công Thương. Tổng kết công tác năm 2025 của Cục Thương mại điện tử và Kinh tế số (24/12/2025).
+\bibitem{napas2026} Thị trường Tài chính Tiền tệ. NAPAS tổ chức hội nghị triển khai nhiệm vụ 2026 (21/01/2026).
+\bibitem{nielsen2010} M. A. Nielsen, I. L. Chuang. \emph{Quantum Computation and Quantum Information}. Cambridge University Press (2010).
+\bibitem{nilson1298} The Nilson Report, Issue 1298 (12/2025).
+\bibitem{perezsalinas2020} A. Pérez-Salinas, A. Cervera-Lierta, E. Gil-Fuster, J. I. Latorre. Data re-uploading for a universal quantum classifier. \emph{Quantum} 4, 226 (2020).
+\bibitem{qbraid2022} qBraid. HAQS 2022 review. \url{https://qbraid.com/press/haas-2022-review} (truy cập 19/10/2026).
+\bibitem{qd2345} Quyết định 2345/QĐ-NHNN ngày 18/12/2023 về an toàn bảo mật trong thanh toán trực tuyến và thanh toán thẻ.
+\bibitem{qi} QuTech. Quantum Inspire. \url{https://www.quantum-inspire.com/} (truy cập 18/10/2026).
+\bibitem{qiskitzz} Qiskit. \f{ZZFeatureMap}, tài liệu API (truy cập 18/10/2026).
+\bibitem{qiterms} Quantum Inspire. General Conditions of Use (06/02/2025).
+\bibitem{quafu} BAQIS. Quafu quantum cloud. \url{https://quafu.baqis.ac.cn/} (truy cập 18/10/2026).
+\bibitem{raussendorf2001} R. Raussendorf, H. J. Briegel. A one-way quantum computer. \emph{Phys. Rev. Lett.} 86, 5188 (2001).
+\bibitem{saito2015} T. Saito, M. Rehmsmeier. The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets.
+\emph{PLoS ONE} 10(3), e0118432 (2015).
+\bibitem{schuld2019} M. Schuld, N. Killoran. Quantum machine learning in feature Hilbert spaces. \emph{Phys. Rev. Lett.} 122, 040504 (2019).
+\bibitem{shaydulin2022} R. Shaydulin, S. M. Wild. Importance of kernel bandwidth in quantum machine learning. \emph{Phys. Rev. A} 106, 042407 (2022).
+\bibitem{thanasilp2024} S. Thanasilp, S. Wang, M. Cerezo, Z. Holmes. Exponential concentration in quantum kernel methods. \emph{Nature Communications} 15 (2024).
+\bibitem{tuna17} The Quantum Insider. Quantum Inspire adds new open-architecture quantum processor Tuna-17 (10/07/2026).
+\bibitem{visa2025} Thị trường Tài chính Tiền tệ. Hiệp hội Ngân hàng Việt Nam và Visa chia sẻ các xu hướng gian lận thanh toán mới nhất (28/11/2025).
+\bibitem{vnetrade} VnEconomy. Giá trị thanh toán không dùng tiền mặt năm 2025 gấp khoảng 28 lần GDP (02/02/2026).
+
+\end{thebibliography}
+
+\end{document}

@@ -13,9 +13,10 @@ Cập nhật: 18/10/2026, 18:20 (giờ Việt Nam).
 | [`runs/README.md`](runs/README.md) | Mọi lần chạy chip và mọi file kết quả, kèm script sinh ra |
 | [`HUONG_DAN_CHAY.md`](HUONG_DAN_CHAY.md) | Chạy lại từ đầu: môi trường, dữ liệu (SHA-256), lệnh, số liệu mong đợi, xử lý sự cố |
 | [`scripts/README.md`](scripts/README.md) | Danh mục script theo nhóm |
+| `reports/paper/paper.pdf` | **Paper đầy đủ** (25 trang): công trình liên quan và các đội đạt giải, lý thuyết, mạch, phần cứng, thực nghiệm, kinh tế (ngân sách shot, lọc hai tầng, ghép mô hình), thảo luận. Hình sinh bằng `scripts/paper_figures.py` |
 | `reports/quy-trinh-4-phase.pdf` | Câu chuyện từ ZZ feature map, lý thuyết (định lý dạng đóng), 4 giai đoạn, nguồn |
 | `reports/bao-cao-luong-tu.pdf`, `reports/kinh-te-qsvm.pdf` | Báo cáo kỹ thuật lượng tử; bối cảnh kinh tế, chi phí, hòa vốn |
-| `reports/slides/slides.pdf` | Slide trình bày (Beamer, 14 trang): bối cảnh kinh tế, câu chuyện từ ZZ, mạch, chip, kết quả, hòa vốn. Sửa trong `slides.tex` rồi biên dịch bằng `pdflatex` |
+| `reports/slides/slides.pdf` | Slide trình bày (Beamer, 15 trang): bối cảnh kinh tế, câu chuyện từ ZZ, mạch, chip, kết quả, hòa vốn. Sửa trong `slides.tex` rồi biên dịch bằng `pdflatex` |
 | `reports/figures/` | Hình mạch, cả dạng chạy trên chip lẫn dạng ZZ theo khung của trưởng nhóm |
 
 ## Mạch

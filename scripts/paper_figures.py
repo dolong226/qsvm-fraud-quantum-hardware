@@ -67,7 +67,14 @@ def tuna_chain():
     g.add_edges_from(map(tuple, cfg["coupling"]))
     chain = cfg["chain"]
     on_chain = {frozenset(e) for e in zip(chain, chain[1:])}
-    pos = nx.planar_layout(g) if nx.check_planarity(g)[0] else nx.kamada_kawai_layout(g)
+    pos = nx.kamada_kawai_layout(g)
+    for _ in range(200):                                   # push apart nodes that the layout put on top of each other
+        for a in g.nodes:
+            for b in g.nodes:
+                d = pos[a] - pos[b]
+                dist = np.linalg.norm(d)
+                if a != b and dist < 0.22:
+                    pos[a] = pos[a] + 0.01 * (d / (dist + 1e-9))
     fig, ax = plt.subplots(figsize=(4.2, 4.2))
     other = [e for e in g.edges if frozenset(e) not in on_chain]
     nx.draw_networkx_edges(g, pos, edgelist=other, edge_color="#bbbbbb", width=1.2, style="dashed", ax=ax)
@@ -97,7 +104,7 @@ def results():
     df = pd.DataFrame(rows).drop_duplicates("model").sort_values("ap")
     colors = ["#2ca02c" if c == "-" else ("#d62728" if "locked design" in m else ("#1f77b4" if c == "yes" else "#9467bd"))
               for m, c in zip(df.model, df.chip)]
-    fig, ax = plt.subplots(figsize=(7.0, 4.4))
+    fig, ax = plt.subplots(figsize=(6.2, 4.6))
     ax.barh(range(len(df)), df.ap, xerr=df.sd, color=colors, capsize=2)
     ax.set_yticks(range(len(df)), [f"{m} ({s} seeds)" for m, s in zip(df.model, df.seeds)], fontsize=7)
     ax.set_xlim(0.4, 0.8)
