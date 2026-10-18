@@ -30,6 +30,10 @@ ROWS = [
     ("v3_orig_s0-9.csv", "random_forest", "Random forest", "-", "-"),
     ("v3_orig_s0-9.csv", "logistic", "Logistic regression", "-", "-"),
     ("v3_orig_s0-9.csv", "svm_rbf", "SVM-RBF", "-", "-"),
+    ("proposal_metrics_s0-9.csv", "svm_linear", "SVM, linear kernel", "-", "-"),
+    ("proposal_metrics_s0-9.csv", "xgboost", "XGBoost", "-", "-"),
+    ("proposal_metrics_s0-9.csv", "svm_poly", "SVM, polynomial kernel", "-", "-"),
+    ("rzz_variant_s0-9.csv", None, "QSVM, data-dependent RZZ instead of CZ", "15", "yes"),
 ]
 
 
@@ -48,7 +52,7 @@ def main():
             missing.append(f)
             continue
         d = pd.read_csv(path)
-        d = d[d.model == model]
+        d = d[d.model == model] if model else d
         if d.empty:
             missing.append(f"{f}: {model}")
             continue

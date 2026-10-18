@@ -56,10 +56,11 @@ $10^{-15}$) và trên chip Tuna-17 ($\expv{Z}$, $\expv{ZZ}$: $r=0{,}986$ trên 1
 không cần SWAP; kernel tính từ số đo chip tách lớp ngang kernel lý tưởng (AUC 0,949 so với 0,950).
 
 \noindent Trên tập phát triển (56.957 giao dịch, 57 gian lận), QSVM đạt average precision (AP) $0{,}748\pm0{,}002$ (10 seed): cao nhất trong
-các quantum kernel chạy được trên chip (ZZ feature map projected 0,729; brickwork ZZ 0,733; RYRZ+CX 0,726), hơn SVM-RBF cổ điển
-(0,715), thấp hơn random forest (0,765) và logistic regression (0,762). Mọi lựa chọn được ghi trước khi xem kết quả, và mọi đối chứng
-được báo cáo kể cả khi bất lợi: bản bỏ CZ đạt cùng mức, nên entanglement không đóng góp vào chất lượng; đo riêng cơ sở $Z$ cũng đạt
-cùng mức. Về kinh tế, QSVM chặn được 63,4\% giá trị gian lận trong 100 cảnh báo đầu, bằng các mô hình cổ điển. Mô phỏng shot noise
+các quantum kernel chạy được trên chip (ZZ feature map projected 0,729; brickwork ZZ 0,733; RYRZ+CX 0,726), ổn định nhất trong mọi mô
+hình, hơn SVM-RBF (0,715) và SVM đa thức (0,731), thấp hơn SVM tuyến tính (0,772), random forest (0,765), logistic regression (0,762) và
+XGBoost (0,757); các khoảng tin cậy bootstrap của chênh lệch với cổ điển đều chứa 0. Mọi lựa chọn được ghi trước khi xem kết quả, và mọi
+đối chứng được báo cáo kể cả khi bất lợi: bản bỏ CZ đạt cùng mức, và thay CZ bằng tương tác $R_{ZZ}$ phụ thuộc dữ liệu (như ZZ feature map)
+còn kém hơn, nên entanglement không đóng góp vào chất lượng; đo riêng cơ sở $Z$ cũng đạt cùng mức. Về kinh tế, QSVM chặn được 63,4\% giá trị gian lận trong 100 cảnh báo đầu, bằng các mô hình cổ điển. Mô phỏng shot noise
 chính xác cho thấy chất lượng giữ nguyên khi giảm từ 4.096 xuống 64 shot, hạ chi phí phần cứng từ 6,12 xuống 0,98~USD mỗi giao
 dịch; tuy vậy, cả phương án lọc hai tầng lẫn ghép mô hình đều chưa tạo lợi thế kinh tế so với đối chứng cổ điển. Chúng tôi không
 tuyên bố quantum advantage; đóng góp là một quy trình có kiểm chứng để đưa QSVM họ ZZ lên phần cứng thật với đủ 30 features,
@@ -156,6 +157,30 @@ thắng rõ (F1 0,87); QSVM tốt nhất trong nhóm lượng tử; đề xuất
 Archer Materials, 2026~\cite{archer2026} & Mạng nơ-ron lượng tử trên chip IQM Garnet 20 qubit (Amazon Braket); trên chip bắt 18/19
 gian lận của một tập kiểm tra nhỏ, báo động nhầm nhiều hơn mô phỏng; công ty nói chưa vượt cổ điển & Báo song song chip và mô phỏng,
 nói thẳng khi chưa vượt cổ điển \\
+Faryad, 2026~\cite{faryad2026} & Quantum kernel k-means trên giao dịch thẻ thật, tách dữ liệu chọn và dữ liệu báo cáo, cân ngân sách tìm kiếm; không có
+ưu thế lượng tử vững (hiệu ứng dưới 0,013 ARI); thêm qubit làm kernel tập trung và kém đi & Cân ngân sách tìm kiếm giữa các mô hình; ghi trước
+kế hoạch \\
+Arora, Swarnkar, Cherukuri, 2026~\cite{arora2026} & QSVM trên đúng bộ ULB với Angle, ZZ và IQP feature map; 4 features (PCA), 150 mẫu;
+PR-AUC lượng tử tốt nhất 0,73 so với 0,75 cổ điển cùng ràng buộc; \emph{trên chip thật giảm còn 0,62} do lỗi CNOT & Đối chiếu trực tiếp
+quy mô và mức mất mát khi lên chip (Bảng~\ref{tab:compare}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{So với các công trình QSVM gần nhất trên cùng bài toán gian lận thẻ.}\label{tab:compare}
+\begin{tabularx}{\textwidth}{p{0.27\textwidth}LLL}
+\toprule
+& Qkrishi, Bloq (giải ba Fujitsu)~\cite{fujitsu2024} & Arora và cộng sự 2026~\cite{arora2026} & Chúng tôi \\
+\midrule
+Features vào mạch & không công bố & 4 (nén bằng PCA) & \textbf{30, đủ cả} \\
+Số giao dịch & không công bố & 150 & \textbf{2.520 học, 56.957 chấm} \\
+Phần cứng & máy mô phỏng 39 qubit & chip thật (không nêu tên) & \textbf{Tuna-17, hàng nghìn mạch; Baihua 30 qubit} \\
+Chip so với mô phỏng & -- & \textbf{tụt 0,73 $\to$ 0,62} & \textbf{không tụt} (AP chip $=$ lý tưởng; mục~\ref{sec:e2e}) \\
+Tối ưu kernel & có (theo tên đề tài) & so 3 feature map & bandwidth; tối ưu tham số góc (mục~\ref{sec:kta}) \\
+Đánh giá bởi doanh nghiệp & có (một công ty bảo hiểm) & không & đang liên hệ (phiếu đánh giá đã soạn) \\
+Phân tích kinh tế & không công bố & không & tiền chặn được, chi phí theo giao dịch, hòa vốn \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -183,7 +208,9 @@ thắng chung cuộc với tối ưu danh mục đầu tư & Đội thắng khô
 
 \paragraph{Nhận xét.} (i) Ở mọi nguồn chúng tôi tìm được, ``lượng tử thắng'' chỉ xuất hiện trong mô phỏng, trên dữ liệu rút gọn, hoặc khi
 chỉ so với SVM-RBF; so với random forest trên dữ liệu thật thì cổ điển thắng. Kết quả của chúng tôi khớp bức tranh này: QSVM hơn
-SVM-RBF nhưng thua random forest. (ii) Không công trình nào kể trên có phân tích kinh tế bằng tiền hay chi phí phần cứng theo giao dịch.
+SVM-RBF nhưng thấp hơn random forest và SVM tuyến tính (khác biệt không có ý nghĩa thống kê). Công trình gần nhất trên đúng bộ ULB (Arora và
+cộng sự, 10/2026) chỉ nạp được 4 features cho 150 mẫu và mất 0,11 PR-AUC khi lên chip; chúng tôi nạp đủ 30 features, chấm toàn bộ tập
+phát triển, và không thấy mất mát khi lên chip (Bảng~\ref{tab:compare}). (ii) Không công trình nào kể trên có phân tích kinh tế bằng tiền hay chi phí phần cứng theo giao dịch.
 (iii) Các bài thắng giải hackathon chủ yếu chạy mô phỏng hoặc vài mạch trên chip; học và chấm hoàn toàn trên chip ở quy mô hàng nghìn
 mạch là điểm chúng tôi bổ sung.
 
@@ -558,7 +585,9 @@ Chỉ số chính: AP trên toàn bộ \f{valid.csv} (56.957 dòng, 57 gian lậ
 gian lận trong $N$ cảnh báo đầu. Mọi mô hình học trên cùng dòng của mỗi seed, cùng time-forward folds, cùng quy tắc một sai số chuẩn.
 
 \begin{itemize}
-\item \textbf{Cổ điển}: random forest (300 cây), logistic regression, SVM-RBF (cùng lưới $(g,C)$ với QSVM), trên 30 features đã chuẩn hóa.
+\item \textbf{Cổ điển}: random forest (300 cây), logistic regression, SVM-RBF (cùng lưới $(g,C)$ với QSVM), và ba mô hình proposal đã cam kết:
+XGBoost (300 cây, độ sâu $\{2,4,6\}$, tốc độ học $\{0{,}03;0{,}1\}$), SVM tuyến tính ($C\in\{0{,}01;\dots;10\}$), SVM đa thức (bậc 2--3); tất cả trên
+30 features đã chuẩn hóa, cùng quy tắc chọn.
 \item \textbf{ZZ feature map chuẩn} 15 qubit, hai khối, nạp lại dữ liệu~\cite{perezsalinas2020} (khối 1: features 1--15, khối 2: 16--30), với
 bandwidth $c$ (thu nhỏ góc) chọn trong lưới; cả fidelity kernel lẫn projected kernel. Mã đối chiếu với \f{ZZFeatureMap} của Qiskit tới sai số máy.
 \item \textbf{ZZ không nhân 2} (phép thử của trưởng nhóm trên Quafu), $x\in(0,\pi)$.
@@ -582,6 +611,7 @@ Mô hình & Qubit & Chip & Seed & AP & ROC-AUC & Mạch khóa hơn \\
 \midrule
 \textbf{QSVM, mạch đã khóa (RY/RZ + CZ)} & 15 & có & 10 & $\mathbf{0{,}748\pm0{,}002}$ & 0,952 & -- \\
 QSVM, bỏ CZ & 15 & có & 10 & $0{,}752\pm0{,}006$ & 0,964 & -- \\
+QSVM, $R_{ZZ}$ phụ thuộc dữ liệu thay CZ & 15 & có & 10 & $0{,}741\pm0{,}010$ & -- & 8/10 \\
 Brickwork ZZ (trưởng nhóm), projected & 16 & có & 3 & $0{,}733\pm0{,}010$ & 0,967 & 2/3 \\
 ZZ chuẩn, góc nhỏ, projected & 15 & có & 3 & $0{,}729\pm0{,}015$ & 0,972 & 3/3 \\
 RYRZ+CX, projected & 6 & có & 10 & $0{,}726\pm0{,}007$ & 0,962 & 10/10 \\
@@ -593,8 +623,11 @@ RYRZ+CX, fidelity & 6 & không & 10 & $0{,}740\pm0{,}011$ & 0,960 & 7/10 \\
 ZZ chuẩn, lưới góc cũ, fidelity & 15 & không & 3 & $0{,}644\pm0{,}030$ & 0,956 & 3/3 \\
 ZZ không nhân 2, fidelity & 15 & không & 3 & $0{,}586\pm0{,}049$ & 0,952 & 3/3 \\
 \midrule
+SVM tuyến tính & -- & -- & 10 & $0{,}772\pm0{,}011$ & 0,972 & 0/10 \\
 Random forest & -- & -- & 10 & $0{,}765\pm0{,}004$ & 0,971 & 0/10 \\
 Logistic regression & -- & -- & 10 & $0{,}762\pm0{,}018$ & 0,975 & 1/10 \\
+XGBoost & -- & -- & 10 & $0{,}757\pm0{,}014$ & 0,978 & 2/10 \\
+SVM đa thức & -- & -- & 10 & $0{,}731\pm0{,}102$ & 0,963 & 1/10 \\
 SVM-RBF & -- & -- & 10 & $0{,}715\pm0{,}077$ & 0,968 & 8/10 \\
 \bottomrule
 \multicolumn{7}{p{0.95\linewidth}}{\footnotesize Trên seed 0--2, mạch đã khóa đạt 0,746. ``Góc nhỏ'': bandwidth $c\in\{0{,}05;0{,}1;0{,}25;0{,}5;1\}$,
@@ -614,10 +647,59 @@ SVM-RBF & -- & -- & 10 & $0{,}715\pm0{,}077$ & 0,968 & 8/10 \\
 \item Trong các quantum kernel \emph{chạy được trên chip} ở quy mô train (projected), mạch đã khóa cao nhất và ổn định nhất (độ lệch chuẩn 0,002).
 \item ZZ chuẩn với fidelity kernel và bandwidth nhỏ đạt 0,756, nhỉnh hơn khoảng 0,01 ở 3/3 seed, khớp kết quả về bandwidth~\cite{shaydulin2022,canatar2023}.
 Nhưng kernel này cần $N(N-1)/2\approx3{,}2$ triệu mạch để học với $N=2.520$, không khả thi trên chip.
-\item So với cổ điển: hơn SVM-RBF (bản kernel cổ điển tương ứng, vốn sụp ở 1/10 seed), thấp hơn random forest khoảng 0,017 ở cả 10 seed và thấp
-hơn logistic. Kết luận đúng là ``gần bằng'', không phải ``ngang''.
+\item So với cổ điển: hơn SVM-RBF (bản kernel cổ điển tương ứng, vốn sụp ở 1/10 seed), thấp hơn SVM tuyến tính, random forest, logistic và
+XGBoost từ 0,009 đến 0,024 AP. Khác biệt này không có ý nghĩa thống kê với 57 gian lận (Bảng~\ref{tab:ci}). Kết luận đúng là ``gần bằng'',
+không phải ``ngang'' hay ``thua có ý nghĩa''.
 \item Bandwidth quyết định: ZZ chuẩn từ 0,644 lên 0,756 chỉ nhờ mở rộng lưới $c$; bỏ hệ số 2 (góc lớn hơn về hiệu dụng) làm tụt mạnh.
+\item SVM tuyến tính, mô hình đơn giản nhất, đạt AP cao nhất. Lý do: dữ liệu ULB gần như tách được tuyến tính sau khi chuẩn hóa. Riêng một feature
+V12 đã cho AP 0,689 trên valid, V14 cho 0,515; với 2.520 dòng học, mô hình càng linh hoạt càng dễ khớp thừa.
 \end{enumerate}
+
+\subsection{Chỉ số vận hành và khoảng tin cậy}\label{sec:operating}
+
+Proposal của đội cam kết báo precision, recall, F1, tỷ lệ báo động nhầm và ma trận nhầm lẫn. Chúng tôi tính chúng ở điểm vận hành của bài toán: $N$
+giao dịch có điểm cao nhất được cảnh báo.
+
+\begin{table}[H]
+\centering\small
+\caption{Chỉ số vận hành trên toàn bộ valid (57 gian lận), trung bình 10 seed. Thời gian chấm: CPU, mô phỏng, cho một giao dịch.}
+\label{tab:operating}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
+\toprule
+Mô hình & P@50 & R@50 & P@100 & R@100 & F1@100 & Báo nhầm@100 & $\mu$s/giao dịch \\
+\midrule
+QSVM (mạch đã khóa) & 0,832 & 0,730 & 0,440 & 0,772 & 0,561 & 0,099\% & 1.195 \\
+SVM tuyến tính & 0,854 & 0,749 & 0,440 & 0,772 & 0,561 & 0,099\% & 1,0 \\
+Random forest & 0,832 & 0,730 & 0,454 & 0,797 & 0,578 & 0,096\% & 4,9 \\
+Logistic regression & 0,834 & 0,732 & 0,438 & 0,768 & 0,558 & 0,099\% & 1,0 \\
+XGBoost & 0,812 & 0,712 & 0,439 & 0,770 & 0,559 & 0,099\% & 2,5 \\
+SVM đa thức & 0,818 & 0,718 & 0,436 & 0,765 & 0,555 & 0,099\% & 4,7 \\
+SVM-RBF & 0,822 & 0,721 & 0,439 & 0,770 & 0,559 & 0,099\% & 17,5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ma trận nhầm lẫn của QSVM ở $N=100$: 44 gian lận bắt được, 56 báo nhầm, 13 gian lận bỏ sót, 56.844 giao dịch hợp lệ không bị cảnh báo; mọi mô
+hình cho gần đúng ma trận này (random forest: 45,4 / 54,6 / 11,6). Ở điểm vận hành, các mô hình gần như không phân biệt được.
+
+\begin{table}[H]
+\centering\small
+\caption{Chênh lệch AP (mô hình cổ điển $-$ QSVM) trên valid: bootstrap phân tầng theo cặp, 200 mẫu cho mỗi seed, gộp 10 seed.}
+\label{tab:ci}
+\begin{tabular}{lcc}
+\toprule
+So sánh & Chênh lệch trung bình & Khoảng tin cậy 95\% \\
+\midrule
+SVM tuyến tính $-$ QSVM & $+0{,}022$ & $[-0{,}017;\ +0{,}058]$ \\
+Random forest $-$ QSVM & $+0{,}018$ & $[-0{,}008;\ +0{,}047]$ \\
+Logistic regression $-$ QSVM & $+0{,}013$ & $[-0{,}049;\ +0{,}050]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mọi khoảng tin cậy đều chứa 0. QSVM chậm hơn mô hình cổ điển khoảng ba bậc độ lớn ngay cả khi mô phỏng, vì phải tính kernel với tập học cho 25 mô
+hình; trên chip, mỗi giao dịch còn cần 3 mạch.
 
 \subsection{Vai trò của entanglement}\label{sec:entanglement}
 
@@ -625,6 +707,22 @@ Với khóa v3, bản có CZ đạt $0{,}748\pm0{,}002$, bản bỏ CZ $0{,}752\
 Trước v3, bản bỏ CZ hay sụp ở một số seed, trông như CZ ``làm ổn định'' mô hình; chẩn đoán cho thấy mọi lần sụp đều do bước chọn lấy $C=10$, nên
 kết luận đó đã được rút lại. Phép đo ngân sách shot (mục~\ref{sec:shots}) cho thêm một bằng chứng: chỉ dùng cơ sở $Z$, vốn không chịu tác động
 của CZ (Hệ quả~\ref{cor:ent}) nên là các tích cổ điển $\cos a_k$, $\cos a_k\cos a_{k+1}$, cũng đạt AP 0,75 trên valid.
+
+\paragraph{Tương tác phụ thuộc dữ liệu (ghi trước, \f{entanglement_plan}).} CZ có hệ số cố định nên không mang thông tin dữ liệu. Chúng tôi thử thay
+chuỗi CZ bằng $R_{ZZ}(\phi_k)=\exp(-i\phi_kZ_kZ_{k+1}/2)$ với $\phi_k=\lambda(\pi-a_k)(\pi-a_{k+1})$, đúng dạng của ZZ feature map, $\lambda\in\{0{,}25;0{,}5;1\}$
+chọn trên fold; mô phỏng statevector chính xác ($2^{15}$ biên độ), kiểm tra bằng cách tái tạo đúng mạch CZ ở $\phi=-\pi/2$ (sai số $7\times10^{-16}$).
+Tiêu chí ghi trước: thắng bản không entanglement ở ít nhất 9/10 seed. Kết quả: AP $0{,}742\pm0{,}010$, thắng bản không entanglement ở \textbf{1/10} seed,
+chênh trung bình $-0{,}011$; $\lambda$ nhỏ nhất được chọn ở 9/10 seed. \textbf{Không đạt.} Trên dữ liệu này, cả tương tác cố định lẫn tương tác phụ
+thuộc dữ liệu đều không giúp; mạch $R_{ZZ}$ còn tốn gấp đôi số CZ trên chip.
+
+\subsection{Tối ưu tham số của quantum kernel}\label{sec:kta}
+
+Học từ đội giải ba Fujitsu (``optimized quantum kernels'') và Hubregtsen và cộng sự~\cite{hubregtsen2022}, chúng tôi cho mỗi feature một hệ số $\alpha_j$
+bên trong góc quay ($a=\pi/2+\arctan(\alpha_ju_j/s)$, $b=2\arctan(\alpha_ju_j/s)$; $\alpha=1$ là mạch đã khóa) và tối ưu 30 hệ số này bằng
+\emph{centered kernel-target alignment} trên dữ liệu học, có phạt $L_2$ trên $\log\alpha$. Mạch và chi phí chip không đổi. Kế hoạch ghi trước
+(\f{kernel_optimization_plan}): trên mỗi time-forward fold, $\alpha$ chỉ học trên các khối học của fold; tối ưu được coi là có ích nếu AP gộp trên CV
+vượt mạch đã khóa hơn một sai số chuẩn \emph{và} AP valid cao hơn ở ít nhất 8/10 seed. \textbf{Kết quả: đang chạy}
+(\f{scripts/kernel_opt.py}).
 
 \subsection{Quá trình thiết kế}
 
@@ -872,7 +970,10 @@ bảng~\cite{bowles2024,huang2021}.
 \begin{enumerate}
 \item \textbf{Chọn thiết kế trên valid.} Nhiều thiết kế đã được so trên valid; hai lần khóa đổi sau khi xem valid. Con số valid của thiết kế chốt có phần lạc quan;
 test quyết định.
-\item \textbf{Test nhỏ.} 75 gian lận; khoảng tin cậy AP cỡ $\pm0{,}1$; khác biệt 0,017 với random forest sẽ không phân biệt được.
+\item \textbf{Test nhỏ.} 75 gian lận; khoảng tin cậy AP cỡ $\pm0{,}1$; khác biệt 0,017--0,024 với random forest hay SVM tuyến tính sẽ không
+phân biệt được.
+\item \textbf{Mô hình đơn giản đã gần tối ưu.} SVM tuyến tính đạt AP cao nhất; dữ liệu ULB (features PCA) gần như tách được tuyến tính, nên
+không gian đặc trưng lượng tử có ít chỗ để tạo khác biệt.
 \item \textbf{Một bộ dữ liệu, dữ liệu cũ} (châu Âu, 2013, features đã PCA); kết quả không suy trực tiếp ra Việt Nam 2026.
 \item \textbf{Kết quả học và chấm hoàn toàn trên chip chưa xong} (mục~\ref{sec:e2e}).
 \item \textbf{So sánh với ZZ chuẩn chỉ 3 seed}; brickwork và ZZ lưới mở rộng là thí điểm.
@@ -884,7 +985,9 @@ test quyết định.
 \begin{enumerate}
 \item Hoàn tất học và chấm trên chip; chấm test một lần.
 \item Đo trên chip với 64--256 shot để kiểm tra kết quả ngân sách shot ngoài mô phỏng.
-\item Thử feature map có hệ số tương tác phụ thuộc dữ liệu nhưng vẫn nông (ví dụ một lớp $R_{ZZ}(\phi(x))$ thay CZ), vì entanglement cố định không đóng góp.
+\item Thử trên dữ liệu có cấu trúc phi tuyến mạnh hơn (đã thử tương tác $R_{ZZ}$ phụ thuộc dữ liệu trên ULB: không giúp), sau khi thống nhất với cả đội.
+\item Thu thập đánh giá của chuyên gia nghiệp vụ Việt Nam bằng phiếu đã soạn (thư mục \f{danh-gia-doanh-nghiep}), lấy số liệu thật về số cảnh báo
+mỗi ngày và chi phí kiểm duyệt một cảnh báo.
 \item Thử bandwidth nhỏ cho projected kernel của mạch đã khóa, theo kết quả ZZ fidelity góc nhỏ.
 \item Áp dụng cho dữ liệu giao dịch Việt Nam khi có nguồn công khai.
 \end{enumerate}
@@ -894,7 +997,9 @@ test quyết định.
 
 Chúng tôi đưa một QSVM họ ZZ feature map lên phần cứng lượng tử thật với đủ 30 features: 15 qubit trên Tuna-17 ở quy mô hàng nghìn mạch, 30 qubit trên
 Baihua không cần SWAP. Một định lý dạng đóng cho phép kiểm chứng từng số đo chip. Trong đánh giá có kiểm soát và ghi trước, QSVM cao nhất trong các quantum kernel
-chạy được trên chip, ổn định nhất trong mọi mô hình, hơn SVM-RBF và gần bằng random forest, logistic. Về kinh tế, QSVM chặn được cùng số tiền như mô hình
+chạy được trên chip, ổn định nhất trong mọi mô hình, hơn SVM-RBF, và gần bằng SVM tuyến tính, random forest, logistic, XGBoost (khác biệt không có ý nghĩa
+thống kê). Entanglement, cố định hay phụ thuộc dữ liệu, không làm tăng chất lượng. So với công trình QSVM gần nhất trên cùng bộ dữ liệu, chúng tôi nạp
+nhiều features hơn bảy lần, chấm trên tập lớn hơn hàng trăm lần, và không mất chất lượng khi lên chip. Về kinh tế, QSVM chặn được cùng số tiền như mô hình
 cổ điển tốt nhất, và chi phí đo có thể giảm 6,2 lần không mất chất lượng; nhưng chưa có lợi thế kinh tế so với đối chứng cổ điển. Chúng tôi không tuyên bố quantum
 advantage. Giá trị của dự án là một quy trình minh bạch, tái lập được, mà sinh viên Việt Nam có thể chạy trên chip lượng tử miễn phí, và một ngưỡng cụ thể
 mà các feature map tương lai phải vượt để lượng tử có ý nghĩa kinh tế.
@@ -992,6 +1097,10 @@ Lần chạy & Qubit & Mạch & Nội dung \\
 \bibitem{bravyi2021} S. Bravyi, S. Sheldon, A. Kandala, D. C. McKay, J. M. Gambetta. Mitigating measurement errors in multiqubit experiments. \emph{Phys. Rev. A} 103, 042605 (2021).
 \bibitem{breiman1996} L. Breiman. Bagging predictors. \emph{Machine Learning} 24, 123--140 (1996).
 \bibitem{canatar2023} A. Canatar, E. Peters, C. Pehlevan, S. M. Wild, R. Shaydulin. Bandwidth enables generalization in quantum kernel models. \emph{TMLR} (2023).
+\bibitem{arora2026} H. Arora, M. Swarnkar, A. K. Cherukuri. Benchmarking quantum kernel SVMs for credit card fraud detection: performance realities
+under NISQ constraints. arXiv:2610.17027 (2026).
+\bibitem{faryad2026} M. Faryad. Quantum kernel k-means for credit-card fraud detection: a controlled benchmark on real transaction data. arXiv:2608.15718 (2026).
+\bibitem{hubregtsen2022} T. Hubregtsen và cộng sự. Training quantum embedding kernels on near-term quantum computers. \emph{Phys. Rev. A} 106, 042431 (2022).
 \bibitem{fd4qc2025} M. Cardaioli và cộng sự. FD4QC: Application of classical and quantum-hybrid machine learning for financial fraud detection: a technical report. arXiv:2507.19402 (2025).
 \bibitem{cawley2010} G. C. Cawley, N. L. C. Talbot. On over-fitting in model selection and subsequent selection bias in performance evaluation. \emph{JMLR} 11, 2079--2107 (2010).
 \bibitem{cityoflondon2025} City of London Corporation. Quantum meets finance hackathon sparks next generation solutions in the City (11/2025).

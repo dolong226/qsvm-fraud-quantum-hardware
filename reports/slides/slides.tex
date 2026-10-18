@@ -197,7 +197,7 @@ Baihua & 30 & 0,962 & 0,951 & \hl{0,949} & 0,950 \\
 \item Dữ liệu ULB, 30 đặc trưng, \hl{chia theo thời gian}: train / valid / test. \textbf{Test chưa chấm.}
 \item Mọi mô hình: \hl{cùng dòng train} (360 gian lận + 2.160 hợp lệ), cùng fold theo thời gian, cùng quy tắc chọn siêu tham số (một sai số chuẩn).
 \item 10 lần rút train (seed); chấm trên toàn bộ valid (56.957 giao dịch, 57 gian lận).
-\item Đối thủ \hl{cổ điển}: rừng ngẫu nhiên, logistic, SVM-RBF. Đối thủ \hl{lượng tử}: ZZ feature map, RYRZ+CX, brickwork ZZ.
+\item Đối thủ \hl{cổ điển}: rừng ngẫu nhiên, logistic, SVM-RBF, SVM tuyến tính, SVM đa thức, XGBoost. Đối thủ \hl{lượng tử}: ZZ feature map, RYRZ+CX, brickwork ZZ.
 \item Mọi thay đổi thiết kế được \textbf{khóa trước} khi xem valid (lịch sử v1 \(\to\) v2 \(\to\) v3 công khai).
 \end{itemize}
 \end{frame}
@@ -215,17 +215,74 @@ ZZ feature map (góc nhỏ), projected & 15 & có & 0,729 $\pm$ 0,015 \\
 ZZ feature map (góc nhỏ), fidelity & 15 & không (cần mỗi cặp) & 0,756 $\pm$ 0,002 \\
 Brickwork ZZ (trưởng nhóm), projected & 16 & có & 0,733 $\pm$ 0,010 \\
 \midrule
+SVM tuyến tính & -- & -- & 0,772 $\pm$ 0,011 \\
 Rừng ngẫu nhiên & -- & -- & 0,765 $\pm$ 0,004 \\
 Hồi quy logistic & -- & -- & 0,762 $\pm$ 0,018 \\
+XGBoost & -- & -- & 0,757 $\pm$ 0,014 \\
 SVM-RBF & -- & -- & 0,715 $\pm$ 0,077 \\
 \bottomrule
 \end{tabular}
-\vspace{0.8em}
+\vspace{0.5em}
 \begin{itemize}
 \item \hl{Cao nhất} trong các mạch lượng tử chạy được trên chip; \hl{ổn định nhất} trong mọi mô hình.
-\item Gần bằng cổ điển tốt nhất (thấp hơn khoảng 0,017); hơn SVM-RBF, bản kernel cổ điển tương ứng.
+\item Thấp hơn cổ điển tốt nhất 0,01--0,02, nhưng \hl{khoảng tin cậy 95\% của chênh lệch đều chứa 0} (57 gian lận); hơn SVM-RBF.
 \end{itemize}
 \src{ZZ: 3 seed, độ rộng góc chọn trong {0,05; 0,1; 0,25; 0,5; 1}; brickwork: 3 seed; còn lại: 10 seed.}
+\end{frame}
+
+\begin{frame}{Vì sao SVM tuyến tính mạnh, và điều đó nói gì}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Dữ liệu ULB gần như tách được tuyến tính}
+\begin{itemize}
+\item Riêng \hl{V12} đã cho AP 0,689; V14 cho 0,515.
+\item 2.520 dòng học: mô hình càng linh hoạt càng dễ khớp thừa.
+\end{itemize}
+\vspace{0.3em}
+\textbf{Ở điểm vận hành, mọi mô hình như nhau}
+\begin{itemize}
+\item 100 cảnh báo đầu: bắt \hl{44/57} vụ, báo nhầm 56 (0,1\%); RF 45/57.
+\item 50 cảnh báo đầu: QSVM chặn \hl{nhiều tiền nhất} (7.755).
+\end{itemize}
+\column{0.48\textwidth}
+\centering\small
+\begin{tabular}{lc}
+\toprule
+Chênh AP so với QSVM & Khoảng tin cậy 95\% \\
+\midrule
+SVM tuyến tính & $[-0{,}017;\ +0{,}058]$ \\
+Rừng ngẫu nhiên & $[-0{,}008;\ +0{,}047]$ \\
+Logistic & $[-0{,}049;\ +0{,}050]$ \\
+\bottomrule
+\end{tabular}\\[0.5em]
+\begin{block}{Khớp với các đánh giá quốc tế}
+Cổ điển thường bắt kịp QML trên dữ liệu bảng (Bowles et al.\ 2024; Arora et al.\ 2026). Đội \textbf{không tuyên bố} ưu thế lượng tử.
+\end{block}
+\end{columns}
+\src{bootstrap phân tầng theo cặp trên valid, gộp 10 seed; scripts/proposal\_metrics.py}
+\end{frame}
+
+\begin{frame}{So với công trình QSVM gần nhất (10/2026)}
+\centering\footnotesize
+\begin{tabular}{lcc}
+\toprule
+& Arora et al.\ 2026 (arXiv 2610.17027) & \textbf{Đội HVTC} \\
+\midrule
+Features vào mạch & 4 (nén PCA) & \hl{30, đủ cả} \\
+Số giao dịch & 150 & \hl{2.520 học, 56.957 chấm} \\
+Phần cứng & chip thật & Tuna-17 (hàng nghìn mạch), Baihua 30 qubit \\
+Lên chip & \warn{PR-AUC tụt 0,73 $\to$ 0,62} & \hl{không tụt} (AP chip = lý tưởng) \\
+Phân tích kinh tế & không & tiền chặn được, USD/giao dịch, hòa vốn \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+\begin{block}{Đã thử để QSVM tốt hơn (ghi trước tiêu chí)}
+\begin{itemize}
+\item Tương tác \textbf{phụ thuộc dữ liệu} $R_{ZZ}$ thay CZ (đúng tinh thần ZZ): \warn{không giúp} (thắng 1/10 seed).
+\item \textbf{Giảm shot} 4.096 \(\to\) 64: \hl{giữ nguyên chất lượng}, chi phí chip \hl{6,12 \(\to\) 0,98 USD}/giao dịch.
+\item \textbf{Tối ưu tham số kernel} (như đội giải ba Fujitsu): đang chạy.
+\end{itemize}
+\end{block}
 \end{frame}
 
 % ---------------------------------------------------------------- kinh tế 2
@@ -253,7 +310,8 @@ Rừng ngẫu nhiên & 7.431 & 7.759 \\
 \vspace{0.8em}
 \begin{block}{Điều kiện hòa vốn}
 \[\Delta A \;\ge\; K\cdot p\]
-$\Delta A$: tiền chặn thêm so với cổ điển; $K$: số giao dịch chấm bằng lượng tử; $p$: chi phí mỗi giao dịch, hiện \warn{2,21–18,72 USD} (3 mạch, Amazon Braket) \(\Rightarrow\) \textbf{chưa hòa vốn}.
+$\Delta A$: tiền chặn thêm so với cổ điển; $K$: số giao dịch chấm bằng lượng tử; $p$: chi phí mỗi giao dịch, hiện \warn{6,12 USD} (3 mạch, 4.096 shot, Amazon Braket), \hl{0,98 USD} với 64 shot không mất chất lượng.
+Xếp lại danh sách ngắn bằng QSVM lời bằng xếp lại bằng SVM-RBF (miễn phí) \(\Rightarrow\) \textbf{chưa có lợi thế kinh tế}.
 \end{block}
 \end{frame}
 
@@ -278,8 +336,10 @@ Hôm nay \warn{chưa có lợi thế kinh tế}. Giá trị của dự án là \
 \begin{itemize}
 \item \hl{Chạy thật} trên 2 chip lượng tử: 15 qubit (Tuna-17), \hl{30 qubit} (Baihua), đủ 30 đặc trưng.
 \item \hl{Khớp lý thuyết}: định lý dạng đóng; chip bằng lý tưởng về khả năng tách lớp.
-\item \hl{Mạch tốt nhất} trong các feature map lượng tử chạy được trên chip; gần bằng cổ điển tốt nhất; ổn định nhất.
-\item \textbf{Trung thực}: không tuyên bố ưu thế lượng tử; vướng víu không tăng độ chính xác; chưa hòa vốn kinh tế.
+\item \hl{Mạch tốt nhất} trong các feature map lượng tử chạy được trên chip; gần bằng cổ điển tốt nhất (khác biệt không có ý nghĩa thống kê); ổn định nhất.
+\item So với công trình gần nhất 2026: \hl{gấp 7 lần số features}, \hl{không mất chất lượng khi lên chip}.
+\item Chi phí chip giảm \hl{6,2 lần} nhờ 64 shot.
+\item \textbf{Trung thực}: không tuyên bố ưu thế lượng tử; vướng víu (cố định hay phụ thuộc dữ liệu) không tăng độ chính xác; chưa có lợi thế kinh tế.
 \end{itemize}
 \vspace{0.8em}
 \textbf{Tiếp theo}: mô hình học và chấm \emph{hoàn toàn} trên số đo chip (đang đo trên Tuna-17); chấm test một lần.

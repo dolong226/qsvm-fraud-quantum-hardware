@@ -15,3 +15,7 @@
 | Random forest | - | - | 10 | 0.765 ± 0.004 | 0/10 |
 | Logistic regression | - | - | 10 | 0.762 ± 0.018 | 1/10 |
 | SVM-RBF | - | - | 10 | 0.715 ± 0.077 | 8/10 |
+| SVM, linear kernel | - | - | 10 | 0.772 ± 0.010 | 0/10 |
+| XGBoost | - | - | 10 | 0.757 ± 0.013 | 2/10 |
+| SVM, polynomial kernel | - | - | 10 | 0.731 ± 0.102 | 1/10 |
+| QSVM, data-dependent RZZ instead of CZ | 15 | yes | 10 | 0.741 ± 0.010 | 8/10 |
