@@ -40,3 +40,6 @@ reports/*.html
 .idea/
 .DS_Store
 Thumbs.db
+*.nav
+*.snm
+*.vrb

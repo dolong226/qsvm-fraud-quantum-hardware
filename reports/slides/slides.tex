@@ -1,0 +1,265 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{lmodern}
+\usepackage{booktabs,array}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hfill\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace{1em}\vspace{0.6em}}
+\definecolor{ink}{HTML}{17232B}
+\definecolor{teal}{HTML}{0F7B74}
+\definecolor{amber}{HTML}{B5651D}
+\definecolor{soft}{HTML}{EEF4F4}
+\setbeamercolor{frametitle}{fg=teal}
+\setbeamercolor{title}{fg=teal}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{itemize item}{fg=teal}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\newcommand{\hl}[1]{\textcolor{teal}{\textbf{#1}}}
+\newcommand{\warn}[1]{\textcolor{amber}{\textbf{#1}}}
+\newcommand{\expv}[1]{\langle #1\rangle}
+\newcommand{\src}[1]{\par\vfill{\tiny\color{gray}#1}}
+\graphicspath{{../figures/}}
+
+\title{QSVM phát hiện gian lận thẻ\\trên máy tính lượng tử thật}
+\subtitle{Từ ZZ feature map đến mạch 30 qubit chạy trên chip}
+\author{AI-Quantum Challenge 2026}
+\date{}
+
+\begin{document}
+
+\begin{frame}
+\titlepage
+\centering\small
+Tuna-17 (QuTech) \quad·\quad Baihua (BAQIS) \quad·\quad 30 đặc trưng \quad·\quad đánh giá công bằng với cổ điển và lượng tử
+\end{frame}
+
+% ---------------------------------------------------------------- kinh tế
+\begin{frame}{Gian lận thẻ: bài toán xếp hạng cảnh báo}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Thế giới}
+\begin{itemize}
+\item Tổn thất gian lận thẻ: \hl{33,41 tỷ USD} (2024)
+\item EU/EEA: 4,2 tỷ EUR gian lận thanh toán, trong đó thẻ 1,3 tỷ EUR (2024)
+\item Bắc Mỹ: mỗi 1 USD gian lận tốn \hl{4,61 USD} tổng chi phí
+\end{itemize}
+\column{0.5\textwidth}
+\textbf{Việt Nam}
+\begin{itemize}
+\item Trên \hl{164 triệu} thẻ; thanh toán không tiền mặt \hl{+42\%} (2025)
+\item NAPAS: hơn 3,4 triệu lượt cảnh báo giao dịch đáng ngờ (2025)
+\item Lừa đảo trực tuyến 2024: hơn \hl{12.000 tỷ đồng} (Bộ Công an)
+\end{itemize}
+\end{columns}
+\vspace{1em}
+\begin{block}{Bài toán thật của ngân hàng}
+Gian lận chỉ khoảng 0,2\% giao dịch. Đội kiểm duyệt chỉ xem được \textbf{N cảnh báo đầu} mỗi ngày.
+\(\Rightarrow\) Mô hình phải \hl{xếp đúng giao dịch gian lận lên đầu danh sách}; chỉ số: AP và số tiền chặn được trong N cảnh báo.
+\end{block}
+\src{Nilson Report 1298; EBA–ECB 2025; LexisNexis True Cost of Fraud 2025; NHNN, NAPAS, Bộ Công an (nguồn đầy đủ: reports/kinh-te-qsvm.pdf)}
+\end{frame}
+
+\begin{frame}{Câu hỏi của đội}
+\Large
+\begin{enumerate}
+\item Một mô hình lượng tử có \hl{chạy được trên chip thật}, với \hl{đủ 30 đặc trưng}?
+\item Kết quả trên chip có \hl{khớp lý thuyết}?
+\item So \hl{công bằng} với cổ điển \emph{và} với các mạch lượng tử chuẩn thì đứng ở đâu?
+\item Có \hl{giá trị kinh tế} không, và khi nào?
+\end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------------- câu chuyện mạch
+\begin{frame}{Xuất phát: ZZ feature map (Havlíček et al., Nature 2019)}
+\centering
+\includegraphics[width=0.62\textwidth]{block_zz_lead.png}
+\vspace{0.5em}
+\begin{columns}[T]
+\column{0.92\textwidth}
+\textbf{Ba rào cản khi đưa lên chip thật}
+\begin{enumerate}
+\item \warn{Một khối đo theo Z không mang thông tin}: sau $H$ mọi cổng đều chéo, xác suất luôn $1/2^n$.
+\item \warn{Mạch sâu}: 30 đặc trưng trên 15 qubit cần 2 khối, \textbf{56 CX}.
+\item \warn{Kernel fidelity}: một mạch cho \emph{mỗi cặp} mẫu, 2.520 dòng train \(\Rightarrow\) khoảng 3,2 triệu mạch.
+\end{enumerate}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Giữ khung ZZ, đổi hai chi tiết}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\centering
+\includegraphics[width=\textwidth]{block_ours_zz_form.png}\\[0.3em]
+\small khối của đội, viết theo khung ZZ
+\column{0.43\textwidth}
+\textbf{Mệnh đề 1.}
+\[
+\mathrm{CZ}_{kl}=e^{\,i\frac{\pi}{4}(I-Z_k-Z_l+Z_kZ_l)}
+\]
+CZ \emph{chính là} tương tác ZZ với góc cố định.
+\begin{itemize}
+\item thêm $R_Y(\theta)$: dữ liệu vào cả \hl{biên độ}
+\item góc ZZ \hl{cố định} \(\Rightarrow\) đúng 1 cổng CZ gốc của chip
+\end{itemize}
+\end{columns}
+\vspace{0.6em}
+\begin{block}{Kernel projected (Huang et al., Nat.\ Commun.\ 2021)}
+Đo $\expv{X},\expv{Y},\expv{Z}$ và tương quan láng giềng: \hl{3 mạch cho mỗi giao dịch}, không phải mỗi cặp.
+\end{block}
+\end{frame}
+
+\begin{frame}{Định lý dạng đóng: biết chính xác chip phải đo ra gì}
+Sau lớp cục bộ, qubit $k$ có vector Bloch $(x_k,y_k,z_k)$. Với chuỗi CZ:
+\[
+\expv{Z_k}=z_k,\qquad \expv{X_k}=z_{k-1}\,x_k\,z_{k+1},\qquad
+\expv{X_kX_{k+1}}=z_{k-1}\,y_k y_{k+1}\,z_{k+2},\ \dots
+\]
+\begin{itemize}
+\item Vướng víu nhân đặc trưng của các qubit láng giềng: tích bậc 3–4.
+\item Kiểm chứng: Qiskit statevector, sai lệch \hl{$8\times10^{-15}$}; 16 kiểm thử tự động.
+\item Mặt trái, nói thẳng: mạch \warn{mô phỏng được bằng máy cổ điển} \(\Rightarrow\) \textbf{không} tuyên bố ưu thế lượng tử.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Mạch đầy đủ: 15 qubit, 30 đặc trưng, 14 CZ, độ sâu 5}
+\centering
+\includegraphics[height=0.78\textheight]{locked_15q_native.png}
+\end{frame}
+
+\begin{frame}{Cùng mạch, vẽ theo form ZZ của trưởng nhóm}
+\centering
+\includegraphics[width=\textwidth]{locked_15q_lead_form.png}\\[0.4em]
+\small $H \to R_Y(\theta) \to P(b+c) \to$ CX–$P(-\pi/2)$–CX: trùng trạng thái với mạch chạy trên chip (kiểm tra trên 15 qubit, dữ liệu thật)
+\end{frame}
+
+% ---------------------------------------------------------------- phần cứng
+\begin{frame}{Chạy trên chip thật}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Tuna-17} (QuTech, 17 qubit)
+\begin{itemize}
+\item 15 qubit, 4.096 shot/mạch, hàng nghìn mạch
+\item $\expv{Z},\expv{ZZ}$ chip so với lý thuyết: \hl{$r\approx0{,}99$}
+\item AP từ số đo chip = AP lý tưởng\\(98 dòng valid, hiệu $-0{,}000$)
+\end{itemize}
+\column{0.5\textwidth}
+\textbf{Baihua} (BAQIS, 156 qubit)
+\begin{itemize}
+\item \hl{30 qubit}, mỗi đặc trưng một qubit
+\item đúng 30 qubit đã chọn, 29 CZ, \textbf{không SWAP}
+\item $\expv{Z}$: $r=0{,}96$; tách lớp của kernel:\\\hl{chip 0,949 \ \ so với \ \ lý tưởng 0,950}
+\end{itemize}
+\end{columns}
+\vspace{0.8em}
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+Chip & Qubit & $\expv{Z}$ & $\expv{ZZ}$ & AUC kernel, chip & AUC kernel, lý tưởng \\
+\midrule
+Tuna-17 & 15 & 0,991 & 0,987 & 0,960 & 0,950 \\
+Baihua & 30 & 0,962 & 0,951 & \hl{0,949} & 0,950 \\
+\bottomrule
+\end{tabular}\\[0.3em]
+\scriptsize hệ số tương quan chip–lý thuyết; thí điểm 60 mẫu train trên mỗi chip
+\end{frame}
+
+% ---------------------------------------------------------------- đánh giá
+\begin{frame}{Đánh giá công bằng}
+\begin{itemize}
+\item Dữ liệu ULB, 30 đặc trưng, \hl{chia theo thời gian}: train / valid / test. \textbf{Test chưa chấm.}
+\item Mọi mô hình: \hl{cùng dòng train} (360 gian lận + 2.160 hợp lệ), cùng fold theo thời gian, cùng quy tắc chọn siêu tham số (một sai số chuẩn).
+\item 10 lần rút train (seed); chấm trên toàn bộ valid (56.957 giao dịch, 57 gian lận).
+\item Đối thủ \hl{cổ điển}: rừng ngẫu nhiên, logistic, SVM-RBF. Đối thủ \hl{lượng tử}: ZZ feature map, RYRZ+CX, brickwork ZZ.
+\item Mọi thay đổi thiết kế được \textbf{khóa trước} khi xem valid (lịch sử v1 \(\to\) v2 \(\to\) v3 công khai).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Kết quả: average precision trên toàn bộ valid}
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Mô hình & Qubit & Chạy được trên chip & AP \\
+\midrule
+\textbf{QSVM, mạch của đội} & 15 & \textbf{có} & \hl{0,748 $\pm$ 0,002} \\
+RYRZ+CX, kernel projected & 6 & có & 0,726 $\pm$ 0,007 \\
+RYRZ+CX, kernel fidelity & 6 & không (cần mỗi cặp) & 0,740 $\pm$ 0,011 \\
+ZZ feature map, projected & 15 & có & 0,681 $\pm$ 0,025 \\
+ZZ feature map, fidelity & 15 & không & 0,644 $\pm$ 0,030 \\
+\midrule
+Rừng ngẫu nhiên & -- & -- & 0,765 $\pm$ 0,004 \\
+Hồi quy logistic & -- & -- & 0,762 $\pm$ 0,018 \\
+SVM-RBF & -- & -- & 0,715 $\pm$ 0,077 \\
+\bottomrule
+\end{tabular}
+\vspace{0.8em}
+\begin{itemize}
+\item \hl{Cao nhất} trong các mạch lượng tử chạy được trên chip; \hl{ổn định nhất} trong mọi mô hình.
+\item Gần bằng cổ điển tốt nhất (thấp hơn khoảng 0,017); hơn SVM-RBF, bản kernel cổ điển tương ứng.
+\end{itemize}
+\src{ZZ: 3 seed; còn lại: 10 seed. Brickwork ZZ của trưởng nhóm đang chạy.}
+\end{frame}
+
+% ---------------------------------------------------------------- kinh tế 2
+\begin{frame}{Giá trị kinh tế: tiền chặn được trong N cảnh báo đầu}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+Mô hình & $N=50$ & $N=100$ \\
+\midrule
+\textbf{QSVM} & \hl{7.755} & 7.757 \\
+SVM-RBF & 7.755 & 7.757 \\
+Logistic & 7.558 & 7.744 \\
+Rừng ngẫu nhiên & 7.431 & 7.759 \\
+\bottomrule
+\end{tabular}\\[0.3em]
+\scriptsize tổng tiền gian lận trong valid: 12.231 (đơn vị gốc của dữ liệu)
+\column{0.46\textwidth}
+\begin{itemize}
+\item $N=50$: QSVM chặn thêm \hl{khoảng 4\%} so với rừng ngẫu nhiên (5/5 seed), tức khoảng một giao dịch lớn.
+\item $N=100$: mọi mô hình chặn \hl{63,4\%} số tiền.
+\end{itemize}
+\end{columns}
+\vspace{0.8em}
+\begin{block}{Điều kiện hòa vốn}
+\[\Delta A \;\ge\; K\cdot p\]
+$\Delta A$: tiền chặn thêm so với cổ điển; $K$: số giao dịch chấm bằng lượng tử; $p$: chi phí mỗi giao dịch, hiện \warn{2,21–18,72 USD} (3 mạch, Amazon Braket) \(\Rightarrow\) \textbf{chưa hòa vốn}.
+\end{block}
+\end{frame}
+
+\begin{frame}{Câu chuyện kinh tế: lượng tử đứng ở đâu trong quy trình}
+\begin{enumerate}
+\item \textbf{Hôm nay}: mô hình cổ điển chấm mọi giao dịch (gần như miễn phí, tính bằng mili giây).
+\item \textbf{Chỗ cho lượng tử}: \hl{chấm lại danh sách ngắn} $K$ giao dịch nghi ngờ nhất, trong quy trình chịu được độ trễ (kiểm duyệt đơn trước khi giao hàng).
+\item \textbf{Điều kiện}: chi phí mỗi giao dịch $p$ giảm, hoặc tiền chặn thêm $\Delta A$ tăng.
+\begin{itemize}
+\item mạch của đội nông (độ sâu 5, 3 mạch/giao dịch) \(\Rightarrow\) $p$ thấp nhất có thể trên phần cứng hiện tại;
+\item đã chạy 30 qubit \(\Rightarrow\) mở rộng thêm đặc trưng không cần mạch sâu hơn.
+\end{itemize}
+\end{enumerate}
+\vspace{0.5em}
+\begin{block}{Nói thẳng}
+Hôm nay \warn{chưa có lợi thế kinh tế}. Giá trị của dự án là \hl{con đường kỹ thuật đã kiểm chứng}: khi giá phần cứng giảm, mô hình đã sẵn sàng chạy trên chip.
+\end{block}
+\end{frame}
+
+% ---------------------------------------------------------------- kết
+\begin{frame}{Kết luận}
+\begin{itemize}
+\item \hl{Chạy thật} trên 2 chip lượng tử: 15 qubit (Tuna-17), \hl{30 qubit} (Baihua), đủ 30 đặc trưng.
+\item \hl{Khớp lý thuyết}: định lý dạng đóng; chip bằng lý tưởng về khả năng tách lớp.
+\item \hl{Mạch tốt nhất} trong các feature map lượng tử chạy được trên chip; gần bằng cổ điển tốt nhất; ổn định nhất.
+\item \textbf{Trung thực}: không tuyên bố ưu thế lượng tử; vướng víu không tăng độ chính xác; chưa hòa vốn kinh tế.
+\end{itemize}
+\vspace{0.8em}
+\textbf{Tiếp theo}: mô hình học và chấm \emph{hoàn toàn} trên số đo chip (đang đo trên Tuna-17); chấm test một lần.
+\end{frame}
+
+\end{document}

@@ -15,6 +15,7 @@ Cập nhật: 18/10/2026, 18:20 (giờ Việt Nam).
 | [`scripts/README.md`](scripts/README.md) | Danh mục script theo nhóm |
 | `reports/quy-trinh-4-phase.pdf` | Câu chuyện từ ZZ feature map, lý thuyết (định lý dạng đóng), 4 giai đoạn, nguồn |
 | `reports/bao-cao-luong-tu.pdf`, `reports/kinh-te-qsvm.pdf` | Báo cáo kỹ thuật lượng tử; bối cảnh kinh tế, chi phí, hòa vốn |
+| `reports/slides/slides.pdf` | Slide trình bày (Beamer, 14 trang): bối cảnh kinh tế, câu chuyện từ ZZ, mạch, chip, kết quả, hòa vốn. Sửa trong `slides.tex` rồi biên dịch bằng `pdflatex` |
 | `reports/figures/` | Hình mạch, cả dạng chạy trên chip lẫn dạng ZZ theo khung của trưởng nhóm |
 
 ## Mạch
