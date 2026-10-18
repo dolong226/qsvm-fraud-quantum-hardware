@@ -187,5 +187,15 @@
   "success": "entanglement is said to help only if the RZZ variant has higher valid AP than noCZ on at least 9 of 10 seeds (one-sided sign test p = 0.011) and a positive mean paired difference; otherwise reported as not helping",
   "chip_cost": "each RZZ is CX-RZ-CX (2 CZ + single-qubit gates on Tuna-17), 28 CZ per circuit instead of 14",
   "corrected": "2026-10-19T02:40, before any run: the code-check line first said RZZ(pi) equals CZ, which is wrong; CZ corresponds to RZZ(-pi/2) plus local RZ(pi/2)"
+ },
+ "kernel_optimization_plan": {
+  "written": "2026-10-19T03:40:00",
+  "written_before": "any run of the optimized kernel",
+  "question": "does optimizing the quantum feature map's parameters (trainable quantum kernel, as in the Fujitsu third-prize entry 'Optimized quantum kernels for credit card fraud detection' and Hubregtsen et al., PRA 106, 042431, 2022) improve the locked QSVM",
+  "parameters": "one scale alpha_j > 0 per feature inside the rotation angles: a = pi/2 + arctan(alpha_j u_j / s), b = 2 arctan(alpha_j u_j / s); alpha = 1 is the locked design. 30 parameters, same circuit, same gates, same chip cost",
+  "objective": "centered kernel-target alignment of the Gaussian projected kernel (87 closed-form expectations, gamma relative to the median distance) with class-balanced targets, on the training rows only; L2 penalty 0.01 * sum (log alpha)^2; log alpha bounded to [-1.5, 1.5]; L-BFGS-B from alpha = 1, at most 60 iterations; alignment computed on a fixed 1,200-row stratified subsample of the training rows of the fold",
+  "protocol": "seeds 0-9, same rows as v3. On each time-forward fold, alpha is optimized on the fold's training blocks only, then (g, C) by the 1-SE rule and AP on the test block, exactly as the locked design. For valid, alpha is optimized on all training rows of the seed, then 25 bootstrap QSVMs",
+  "success": "the optimized kernel is said to improve the QSVM only if (1) pooled CV AP (10 seeds x 3 folds) exceeds the locked design by more than one standard error of the paired fold differences and (2) valid AP is higher than the locked design on at least 8 of 10 seeds (one-sided sign test p = 0.055); otherwise reported as not improving",
+  "reported_either_way": "yes, including the learned alpha (which features the kernel up- or down-weights)"
  }
 }
