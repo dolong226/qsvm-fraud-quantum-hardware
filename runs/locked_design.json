@@ -126,5 +126,38 @@
   ],
   "exclusions": "calibration circuits are checked for drift; a window whose readout of |1> drops below 0.8 on any chain qubit is reported and re-measured, not silently dropped",
   "test": "not used"
+ },
+ "economic_plan": {
+  "written": "2026-10-19T01:10:00",
+  "written_before": "any of the analyses below was run; valid.csv has been used for earlier design comparisons, so valid numbers here are confirmation only and the test set stays untouched",
+  "common": {
+   "rows": "economic_eval.py rows: per seed all 360 train fraud + 2,160 legitimate sampled with the seed; seeds 0-2; full valid.csv (56,957 rows, 57 fraud)",
+   "selection": "hyperparameters and every option below are chosen on the time-forward folds of the train rows only (forward_folds, 3 test blocks per seed), metric: weighted AP pooled over 3 seeds x 3 folds, standard error = sd / sqrt(9)",
+   "money": "caught_amount@N for N = 50, 100, 200 on valid.csv, as economic_eval.py",
+   "price": "Amazon Braket public price (18/10/2026): 0.30 USD per task + per-shot price (Rigetti Cepheus 0.000425, IQM Garnet 0.00145); one task per circuit"
+  },
+  "phase1_shots_and_bases": {
+   "question": "how cheap can one transaction be measured without losing quality",
+   "configs": "shots S in {4096, 1024, 512, 256, 128, 64} x bases {XYZ (3 circuits, 87 features), XY (2 circuits, 58 features: X, Y, XX, YY)}; Z only (1 circuit, 29 features) is reported as a reference but is not eligible: CZ is diagonal, so Z-basis outcomes do not depend on the entangling layer and the features are classical products cos(a_k), cos(a_k)cos(a_k+1)",
+   "noise_model": "exact shot sampling from the 15-qubit statevector of each row in each basis (shots nested: the first S of 4,096 draws per row and basis, fixed per record_id), no gate or readout noise; train and valid both measured with S shots (chip-trained scenario)",
+   "model": "locked v3 pipeline unchanged (1-SE rule on the folds, Gaussian kernel, 25 bootstrap QSVMs rank-averaged for valid)",
+   "decision": "cheapest eligible config (Rigetti cost per transaction) whose pooled CV AP >= pooled CV AP of noiseless XYZ - 1 SE"
+  },
+  "phase2_shortlist": {
+   "question": "does re-scoring only a classical shortlist with QSVM catch more money per USD of hardware",
+   "procedure": "stage 1 classical model (random forest, logistic, SVM-RBF; each reported) ranks all rows; the top K rows are re-ordered by the equal-weight rank average of stage-1 and QSVM scores (ranks taken within the shortlist); rows below K keep stage-1 order. K in {100, 200, 500} on valid (0.18%, 0.35%, 0.88% of rows)",
+   "qsvm_features": "phase-1 decision config",
+   "choice": "the stage-1 partner is the one whose two-model rank average has the highest pooled CV AP (rank average over the whole fold test block)",
+   "control": "the same shortlist re-ordered by a second classical model instead of QSVM (best other classical by CV AP)",
+   "success": "on valid, caught_amount@50 and @100 of the shortlist with QSVM exceed the stage-1 model alone and the classical control, and the gain vs stage-1 alone exceeds K x cost per transaction (break-even, amount unit taken as 1 USD as in kinh-te-qsvm.tex)"
+  },
+  "phase3_hybrid": {
+   "question": "does QSVM add information to classical models",
+   "procedure": "equal-weight rank average of QSVM and one classical model over all rows",
+   "choice": "partner by pooled CV AP, as phase 2",
+   "control": "equal-weight rank average of the two best classical models by CV AP",
+   "success": "pooled CV AP of QSVM + partner > the classical pair by more than 1 SE, and on valid AP and caught_amount@50/@100 not lower than the classical pair",
+   "reported_either_way": "yes; a failed test is reported as a result"
+  }
  }
 }
