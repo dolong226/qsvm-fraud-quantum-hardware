@@ -1,0 +1,6 @@
+model,params,label,ap,auc,caught50,caught100,caught200,chip_minus_ideal
+QSVM chip,gamma_rel=0.25 C=0.1,code check (valid not measured: chip-trained model scores noiseless valid features),0.7381883468083611,0.9512778651373601,41,44,44,"-0.001 [-0.009, +0.003]"
+QSVM ideal,gamma_rel=0.25 C=0.1,code check (valid not measured: chip-trained model scores noiseless valid features),0.7398258485437929,0.9554188635032219,41,44,44,"-0.001 [-0.009, +0.003]"
+random_forest,"(5,)",code check (valid not measured: chip-trained model scores noiseless valid features),0.7498418755944276,0.9704513921006382,42,44,46,"-0.001 [-0.009, +0.003]"
+logistic,"(0.01,)",code check (valid not measured: chip-trained model scores noiseless valid features),0.7466520646509609,0.9669278204298091,43,44,44,"-0.001 [-0.009, +0.003]"
+svm_rbf,"(0.25, 0.1)",code check (valid not measured: chip-trained model scores noiseless valid features),0.7298176581044381,0.9618715505811981,42,44,44,"-0.001 [-0.009, +0.003]"

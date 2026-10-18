@@ -141,6 +141,21 @@ Hai script gửi lên chip (`qi_run.py` cho Tuna-17, `sqc_run.py` cho Baihua) l�
 venv-quafu/Scripts/python scripts/quantum_kernel_team.py      # tự kiểm tra ba thiết kế
 ```
 
+## 4.8. Kiểm thử tự động
+
+```bash
+venv-quafu/Scripts/python -m unittest discover -s tests -v
+```
+
+Gồm 16 kiểm thử, chạy khoảng 5 giây:
+- Định lý dạng đóng so với statevector, với 3, 5, 8 qubit.
+- Mệnh đề 1 (CZ là ZZ với góc cố định).
+- Một khối ZZ đo theo Z luôn cho phân bố đều.
+- Xuất QASM lên qubit vật lý.
+- Quy tắc chọn một sai số chuẩn.
+- Mô phỏng brickwork và RYRZ+CX so với khung mạch chung.
+- Các kiểm thử cũ của bước đánh giá dự đoán.
+
 ## 5. Chuẩn bị mẫu cho chip
 
 Các dòng gửi lên chip được cố định trước, để lượng tử và cổ điển dùng đúng cùng các dòng:
@@ -208,6 +223,24 @@ Cách đọc:
 - **⟨X⟩ trên qubit logic q0 luôn lệch**, vì qubit vật lý 0 có lỗi pha cố định. Lỗi này có từ các lần trước và không làm đổi AP.
 
 Riêng các lần đo trên mẫu valid, `scripts/eval_hw_valid.py runs/qi/<run> --spec "<tên SPECS>"` chấm AP bằng số đo chip và so theo cặp với AP lý tưởng.
+
+### 6.4. Mô hình học và chấm hoàn toàn trên số đo chip
+
+Kế hoạch đánh giá được ghi trước trong `runs/locked_design.json`, mục `chip_evaluation_plan` (18/10/2026, 17:55). Ở đó có chỉ số chính, tiêu chí "chip ngang lý tưởng" và cách xử lý khi chip trôi.
+
+```bash
+# 1) đo 500 dòng valid (57 gian lận + 443 hợp lệ có trọng số) với đúng cấu hình của lần đo train
+mkdir -p runs/qi/tuna17-locked-valid500-w2
+cp runs/qi/tuna17-locked-train-w2/config.json runs/qi/tuna17-locked-valid500-w2/
+venv-qi/Scripts/python scripts/qi_run.py --run tuna17-locked-valid500-w2 --samples runs/samples/valid500_v1.csv --bit-order --readout-cal 50
+
+# 2) học trên số đo chip của train, chấm trên số đo chip của valid, so với cùng quy trình trên đặc trưng lý tưởng
+venv-quafu/Scripts/python scripts/eval_chip_trained.py --train-run runs/qi/tuna17-locked-train-w2 --valid-run runs/qi/tuna17-locked-valid500-w2
+```
+
+Bước 1 gồm 1.500 mạch, khoảng 3–4 giờ. Bước 2 in AP có trọng số của từng mô hình và hiệu số chip − lý tưởng kèm khoảng tin cậy bootstrap.
+
+Nếu chưa có `--valid-run`, script vẫn chạy nhưng chỉ để kiểm tra code: mô hình học trên số đo chip sẽ chấm trên đặc trưng lý tưởng của valid. Thử ngày 18/10 với 697 dòng train đã đo: chip 0,738, lý tưởng 0,740, hiệu −0,001 [−0,009; +0,003].
 
 ## 7. Chạy trên Baihua (Quafu SQCLab)
 

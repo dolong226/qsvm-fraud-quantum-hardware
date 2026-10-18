@@ -106,5 +106,25 @@
   ],
   "primary": "mean and sd of AP on full valid.csv, original train seeds 0-9; collapses = seeds with AP < 0.6",
   "report": "v2 and v3 numbers side by side; no further change to the selection rule after these runs"
+ },
+ "chip_evaluation_plan": {
+  "written": "2026-10-18T17:55:00",
+  "written_before": "the Tuna-17 train run (runs/qi/tuna17-locked-train-w2) was complete (2,020 of ~7,663 circuits) and before any valid row was measured with the locked v3 design",
+  "train_features": "Tuna-17 counts of the 2,520 train rows (360 fraud + 2,160 legitimate, seed-42 order), readout-corrected (per-qubit 2x2, per-pair 4x4 inverse of the calibration assignment matrices); rows without all three bases are dropped and counted",
+  "valid_features": "Tuna-17 counts of runs/samples/valid500_v1.csv (all 57 valid fraud + 443 legitimate rows, weighted to the full valid.csv), new run runs/qi/tuna17-locked-valid500-w2 with the train run's config.json (same chain and encoding)",
+  "model": "locked v3: Gaussian kernel on the 87 expectations, (gamma_rel, C) by the one-standard-error rule on time-forward folds of the chip train features, 25 bootstrap QSVMs rank-averaged",
+  "references": [
+   "same pipeline on noiseless features of the same rows (ideal)",
+   "random forest, logistic, SVM-RBF on the same train rows, scored on the same valid rows"
+  ],
+  "primary": "weighted AP on the valid sample, chip-trained-and-scored QSVM vs ideal QSVM, paired stratified bootstrap (2,000) of the difference",
+  "success": "chip AP >= ideal AP - 0.02, or the 95% interval of chip - ideal contains 0",
+  "secondary": [
+   "raw (not readout-corrected) chip features",
+   "ROC-AUC and fraud caught in the first 50/100 alerts",
+   "chip vs ideal correlation per observable"
+  ],
+  "exclusions": "calibration circuits are checked for drift; a window whose readout of |1> drops below 0.8 on any chain qubit is reported and re-measured, not silently dropped",
+  "test": "not used"
  }
 }
