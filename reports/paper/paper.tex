@@ -61,7 +61,8 @@ lý tưởng (0,723).
 \noindent Trên tập phát triển (56.957 giao dịch, 57 gian lận), QSVM đạt average precision (AP) $0{,}748\pm0{,}002$ (10 seed): cao nhất trong
 các quantum kernel có entanglement chạy được trên chip (ZZ feature map projected 0,729; brickwork ZZ 0,733; RYRZ+CX 0,726; bản bỏ entanglement
 đạt cùng mức 0,752), dao động ít nhất giữa các lần rút mẫu học trong mọi mô hình, hơn SVM-RBF (0,715) và SVM đa thức (0,731), thấp hơn SVM tuyến tính (0,772), random forest (0,765), logistic regression (0,762) và
-XGBoost (0,757); các khoảng tin cậy bootstrap của chênh lệch với cổ điển đều chứa 0. Các quyết định được ghi lại kèm thời điểm, phần lớn trước khi xem kết quả; hai lần đổi thiết kế sau khi xem valid được công khai, và mọi
+XGBoost (0,757); các khoảng tin cậy bootstrap của chênh lệch với cổ điển đều chứa 0. Trên tập test, chấm một lần theo kế hoạch ghi trước
+(56.962 giao dịch, 75 gian lận), QSVM đạt $0{,}782\pm0{,}002$, thứ ba trong bảy mô hình, và mọi khoảng tin cậy của chênh lệch vẫn chứa 0. Các quyết định được ghi lại kèm thời điểm, phần lớn trước khi xem kết quả; hai lần đổi thiết kế sau khi xem valid được công khai, và mọi
 đối chứng được báo cáo kể cả khi bất lợi: bản bỏ CZ đạt cùng mức, và thay CZ bằng tương tác $R_{ZZ}$ phụ thuộc dữ liệu (như ZZ feature map)
 còn kém hơn, nên entanglement không đóng góp vào chất lượng; đo riêng cơ sở $Z$ cũng đạt cùng mức. Về kinh tế, QSVM chặn được 63,4\% giá trị gian lận trong 100 cảnh báo đầu, bằng các mô hình cổ điển. Rút bớt shot từ số đo chip thật cho
 thấy chất lượng giữ nguyên khi giảm từ 4.096 xuống 1.024 shot, hạ chi phí phần cứng từ 6,12 xuống 2,21~USD mỗi giao
@@ -321,7 +322,7 @@ Tập & Số dòng & Gian lận & Dùng để \\
 \midrule
 \f{train.csv} & 170.888 & 360 & học, chọn siêu tham số (time-forward folds) \\
 \f{valid.csv} & 56.957 & 57 & phát triển, so sánh thiết kế \\
-\f{test.csv} & 56.962 & 75 & chấm một lần, khi cả đội đồng ý (chưa dùng) \\
+\f{test.csv} & 56.962 & 75 & chấm một lần, khi cả đội đồng ý (mục~\ref{sec:test}) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -852,6 +853,43 @@ vọng), được đo hoàn toàn trên chip, không dùng mô phỏng. CPU ch�
 QSVM chạy trên phần cứng kể từ Havlíček và cộng sự. Đây cũng là lý do chọn projected kernel: kernel fidelity cần một mạch cho mỗi cặp
 giao dịch (khoảng 3,2 triệu mạch cho 2.520 dòng train), còn projected kernel chỉ cần 3 mạch cho mỗi giao dịch.
 
+\subsection{Tập test: chấm một lần}\label{sec:test}
+
+Kế hoạch chấm test được ghi và commit trước khi tính bất kỳ con số nào trên test (\f{test_plan} trong \f{runs/locked_design.json}, commit
+\f{a9804c9}; bổ sung khi chip ngừng, commit \f{d0188a3}). Mức A dùng đúng giao thức của Bảng~\ref{tab:main}: mỗi seed 0--9 học trên 360 gian lận
+và 2.160 giao dịch hợp lệ của train, chọn siêu tham số bằng quy tắc một sai số chuẩn trên các fold theo thời gian, rồi chấm một lần trên toàn bộ
+test (56.962 giao dịch, 75 gian lận) bằng đặc trưng lý tưởng (\f{scripts/eval_test.py}). Như đã nêu ở mục Dữ liệu, tập test ULB từng được xem ở
+một giai đoạn khác của dự án đội; không quyết định nào của bài này dùng nó. Mức B (học và chấm trên chip, 500 giao dịch test) chưa thực hiện được:
+chip ngừng khi mới đo 14/500 giao dịch test; nếu chip hoạt động lại, kết quả sẽ được bổ sung theo kế hoạch.
+
+\begin{table}[H]
+\centering\small
+\caption{Tập test, mức A (10 seed, đặc trưng lý tưởng). Hiệu: AP mô hình $-$ AP QSVM, bootstrap ghép cặp gộp các seed, khoảng tin cậy 95\%.
+Bắt được: số gian lận trong 100 cảnh báo đầu. Tiền: giá trị gian lận (đơn vị \f{Amount}) trong $N$ cảnh báo đầu; tổng gian lận trên test 7.729.
+Trung bình 10 seed.}
+\label{tab:test}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+Mô hình & AP & Hiệu so với QSVM & Bắt được @100 & Tiền @50 & Tiền @100 \\
+\midrule
+Random forest & 0,794 $\pm$ 0,004 & $+0{,}012$ [$-0{,}014$; $+0{,}037$] & 60,2 & 3.655 & 5.332 \\
+SVM tuyến tính & 0,790 $\pm$ 0,010 & $+0{,}008$ [$-0{,}034$; $+0{,}038$] & 58,9 & 3.638 & 5.330 \\
+\textbf{QSVM (khóa v3)} & \textbf{0,782 $\pm$ 0,002} & -- & 59,0 & 2.163 & 5.330 \\
+Logistic & 0,782 $\pm$ 0,024 & $-0{,}000$ [$-0{,}088$; $+0{,}031$] & 58,7 & 3.799 & 5.323 \\
+XGBoost & 0,771 $\pm$ 0,013 & $-0{,}009$ [$-0{,}058$; $+0{,}024$] & 58,6 & 3.828 & 5.141 \\
+SVM-RBF & 0,761 $\pm$ 0,051 & $-0{,}021$ [$-0{,}194$; $+0{,}022$] & 58,0 & 4.063 & 5.293 \\
+SVM đa thức & 0,752 $\pm$ 0,121 & $-0{,}028$ [$-0{,}396$; $+0{,}029$] & 58,2 & 4.738 & 5.287 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kết quả khớp valid: QSVM đứng giữa nhóm (thứ ba trong bảy mô hình), không khác biệt có ý nghĩa thống kê với mô hình nào, và dao động giữa các
+seed nhỏ nhất (độ lệch chuẩn 0,002, so với 0,004--0,121). AP trên test cao hơn trên valid ở mọi mô hình (QSVM 0,782 so với 0,748), vì hai tập
+khác nhau về thời gian và số gian lận, không phải vì chọn lại điều gì. Trong 100 cảnh báo đầu, QSVM bắt 59,0 gian lận và 5.330 đơn vị tiền
+(69,0\%), ngang các mô hình tốt nhất. \textbf{Điểm yếu mới}: trong 50 cảnh báo đầu, QSVM chặn 2.163 đơn vị, so với 3.638--4.738 của các mô hình
+khác, dù số gian lận bắt được gần bằng (47,1 so với 45,9--48,4): các giao dịch QSVM xếp đầu là gian lận giá trị nhỏ. Chúng tôi báo cáo nguyên trạng.
+
 % =====================================================================================
 \section{Đánh giá kinh tế}\label{sec:econ}
 
@@ -1065,7 +1103,7 @@ khoảng tin cậy của AP rộng (khoảng $\pm0{,}06$ cho hiệu giữa hai m
 \subsection{Hướng tiếp theo}
 
 \begin{enumerate}
-\item Hoàn tất học và chấm trên chip; chấm test một lần.
+\item Khi chip hoạt động lại: đo nốt train và 500 giao dịch test, chấm test trên chip (mức B).
 \item Đo trên chip với 64--256 shot để kiểm tra kết quả ngân sách shot ngoài mô phỏng.
 \item Thử trên dữ liệu có cấu trúc phi tuyến mạnh hơn (đã thử tương tác $R_{ZZ}$ phụ thuộc dữ liệu trên ULB: không giúp), sau khi thống nhất với cả đội.
 \item Thử bandwidth nhỏ cho projected kernel của mạch đã khóa, theo kết quả ZZ fidelity góc nhỏ.
@@ -1080,7 +1118,8 @@ Baihua không cần SWAP. Một định lý dạng đóng cho phép kiểm chứ
 chạy được trên chip, dao động ít nhất giữa các lần rút mẫu học, hơn SVM-RBF, và gần bằng SVM tuyến tính, random forest, logistic, XGBoost (khác biệt không có ý nghĩa
 thống kê). Entanglement, cố định hay phụ thuộc dữ liệu, không làm tăng chất lượng. So với công trình QSVM gần nhất trên cùng bộ dữ liệu, chúng tôi nạp
 30 features thay vì 4 (ablation cho thấy thông tin nằm chủ yếu ở 15 features mạnh nhất), chấm trên tập lớn hơn hàng trăm lần, và khi học và chấm hoàn toàn trên chip, QSVM ngang các mô hình cổ điển (AP 0,753 so với 0,733--0,777, mọi khoảng tin cậy của hiệu chứa 0)
-và không kém bản lý tưởng. Về kinh tế, QSVM chặn được cùng số tiền như mô hình
+và không kém bản lý tưởng. Trên tập test, chấm một lần theo kế hoạch ghi trước, QSVM đạt AP 0,782, thứ ba trong bảy mô hình, mọi khác biệt
+không có ý nghĩa thống kê. Về kinh tế, QSVM chặn được cùng số tiền như mô hình
 cổ điển tốt nhất, và chi phí đo có thể giảm 2,8 lần không mất chất lượng (kiểm chứng trên dữ liệu chip thật); nhưng chưa có lợi thế kinh tế so với đối chứng cổ điển. Chúng tôi không tuyên bố quantum
 advantage. Giá trị của dự án là một quy trình minh bạch, tái lập được, mà sinh viên Việt Nam có thể chạy trên chip lượng tử miễn phí, và một ngưỡng cụ thể
 mà các feature map tương lai phải vượt để lượng tử có ý nghĩa kinh tế.

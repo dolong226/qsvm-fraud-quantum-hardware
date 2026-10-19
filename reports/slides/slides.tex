@@ -291,6 +291,30 @@ SVM-RBF & -- & -- & 0,715 $\pm$ 0,077 \\
 \src{ZZ: 3 seed, độ rộng góc chọn trong {0,05; 0,1; 0,25; 0,5; 1}; brickwork: 3 seed; còn lại: 10 seed.}
 \end{frame}
 
+\begin{frame}{Tập test: chấm một lần, theo kế hoạch ghi trước}
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Mô hình & AP (10 seed) & Hiệu so với QSVM (95\%) & Tiền @100 \\
+\midrule
+Random forest & 0,794 $\pm$ 0,004 & $+0{,}012$ [$-0{,}014$; $+0{,}037$] & 5.332 \\
+SVM tuyến tính & 0,790 $\pm$ 0,010 & $+0{,}008$ [$-0{,}034$; $+0{,}038$] & 5.330 \\
+\textbf{QSVM, mạch của đội} & \hl{0,782 $\pm$ 0,002} & -- & 5.330 \\
+Logistic & 0,782 $\pm$ 0,024 & $-0{,}000$ [$-0{,}088$; $+0{,}031$] & 5.323 \\
+XGBoost & 0,771 $\pm$ 0,013 & $-0{,}009$ [$-0{,}058$; $+0{,}024$] & 5.141 \\
+SVM-RBF & 0,761 $\pm$ 0,051 & $-0{,}021$ [$-0{,}194$; $+0{,}022$] & 5.293 \\
+SVM đa thức & 0,752 $\pm$ 0,121 & $-0{,}028$ [$-0{,}396$; $+0{,}029$] & 5.287 \\
+\bottomrule
+\end{tabular}
+\vspace{0.5em}
+\begin{itemize}
+\item 56.962 giao dịch, 75 gian lận; kế hoạch commit \hl{trước khi tính bất kỳ con số nào}.
+\item \hl{Khớp valid}: QSVM giữa nhóm, \hl{mọi hiệu chứa 0}, dao động giữa các seed nhỏ nhất.
+\item \warn{Điểm yếu}: 50 cảnh báo đầu chặn 2.163 so với 3.638--4.738 (bắt gian lận giá trị nhỏ trước).
+\end{itemize}
+\src{Mức A: đặc trưng lý tưởng. Mức B (học và chấm trên chip) chờ chip: mới đo 14/500 giao dịch test.}
+\end{frame}
+
 \begin{frame}{Vì sao SVM tuyến tính mạnh, và điều đó nói gì}
 \begin{columns}[T]
 \column{0.5\textwidth}
@@ -467,7 +491,7 @@ Repo GitHub của đội (mã, dữ liệu chip thô, nhật ký quyết định
 \item Đo được chính xác điều kiện để lượng tử có lợi thế kinh tế; hôm nay chưa đạt, và đội không tuyên bố ưu thế lượng tử.
 \end{itemize}
 \vspace{0.8em}
-\textbf{Tiếp theo}: đo nốt 423 giao dịch train khi chip hoạt động lại; chấm test một lần, theo kế hoạch đã ghi trước.
+\textbf{Test} (chấm một lần): QSVM 0,782, thứ ba trong bảy, mọi hiệu chứa 0. \textbf{Tiếp theo}: khi chip hoạt động lại, đo nốt train và test, chấm test trên chip.
 \end{frame}
 
 \end{document}
