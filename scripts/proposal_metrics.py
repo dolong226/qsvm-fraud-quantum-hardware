@@ -51,7 +51,7 @@ def operating(y, s, n):
             f"f1@{n}": 2 * prec * rec / (prec + rec) if prec + rec else 0.0, f"false_alarm_rate@{n}": fp / (fp + tn)}
 
 
-def one_seed(seed, train_full, valid, enc, stats, bags):
+def one_seed(seed, train_full, valid, enc, stats, bags, cache=CACHE):
     tr = pd.concat([train_full[train_full["Class"] == 1],
                     train_full[train_full["Class"] == 0].sample(2160, random_state=seed)])
     yt, yv = tr["Class"].to_numpy(), valid["Class"].to_numpy()
@@ -81,10 +81,10 @@ def one_seed(seed, train_full, valid, enc, stats, bags):
         scores[name] = score(model, tf(valid))
         secs[name] = time.perf_counter() - t0
         params[name] = str(p)
-    CACHE.mkdir(parents=True, exist_ok=True)
+    cache.mkdir(parents=True, exist_ok=True)
     rows = []
     for m, s in scores.items():
-        np.save(CACHE / f"seed{seed}_{m.split(' ')[0].lower()}.npy", np.asarray(s, dtype=np.float32))
+        np.save(cache / f"seed{seed}_{m.split(' ')[0].lower()}.npy", np.asarray(s, dtype=np.float32))
         row = {"seed": seed, "model": m, "params": params[m], "ap": average_precision_score(yv, s),
                "auc": roc_auc_score(yv, s), "score_us_per_tx": 1e6 * secs[m] / len(yv)}
         for n in BUDGETS:

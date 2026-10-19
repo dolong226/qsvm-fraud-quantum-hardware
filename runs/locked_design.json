@@ -125,7 +125,7 @@
    "chip vs ideal correlation per observable"
   ],
   "exclusions": "calibration circuits are checked for drift; a window whose readout of |1> drops below 0.8 on any chain qubit is reported and re-measured, not silently dropped",
-  "test": "not used",
+  "test": "not used here; see test_plan",
   "amendment_parallel_accounts": {
    "written": "2026-10-19T04:35:00",
    "written_before": "any circuit of the second run was submitted",
@@ -223,5 +223,36 @@
    "outcome": "criterion NOT MET. Alignment rose 0.50 -> 0.55 on every seed, but valid AP 0.7422 +- 0.0061 vs locked 0.7479 (optimized higher on 2/10 seeds); pooled CV AP 0.8074 vs 0.8089 (paired diff -0.0015, SE 0.0056)"
   }
  },
- "timestamps_note": "On 2026-10-19 at 03:25 the 'written' times of economic_plan, entanglement_plan and kernel_optimization_plan (and their results) were corrected to the git commit times of the commits that added them; the first versions carried estimated times, some of them later than the commits. The git history is the reference."
+ "timestamps_note": "On 2026-10-19 at 03:25 the 'written' times of economic_plan, entanglement_plan and kernel_optimization_plan (and their results) were corrected to the git commit times of the commits that added them; the first versions carried estimated times, some of them later than the commits. The git history is the reference.",
+ "test_plan": {
+  "written": "2026-10-19T14:17:00",
+  "written_before": "any score, metric or chip circuit on test.csv; test features and labels were never used by any model, encoding or selection before this plan (the only earlier read of test labels drew the class-stratified sample runs/samples/time_split_seed42_v2.csv)",
+  "decision": "the team decided on 19/10 to score test once, at both levels; results are reported whatever they are",
+  "data": "test.csv of time_split (last 20% by Time: 56,962 rows, 75 fraud); other material that looked at the ULB test portion (the Knights package, Stage 6) was not used by this project",
+  "level_A": {
+   "script": "scripts/eval_test.py (runs/test/level_a_*.csv)",
+   "protocol": "unchanged from the valid tables: seeds 0-9, each all 360 train fraud + 2,160 legitimate train rows; one-standard-error rule on time-forward folds of train; QSVM locked v3, noiseless, bagged x25; logistic, linear SVM, polynomial SVM, SVM-RBF, random forest, XGBoost with their valid-table grids and inputs",
+   "primary": "AP on the full test.csv, mean and sd over seeds, per model",
+   "secondary": [
+    "ROC-AUC",
+    "precision, recall, false-alarm rate at N = 50 and 100 alerts",
+    "fraud count and Amount in the first 50 / 100 / 200 alerts (economic_eval.money)",
+    "pooled paired stratified bootstrap (200 per seed) of AP(model) - AP(QSVM)"
+   ]
+  },
+  "level_B": {
+   "sample": "runs/samples/test500_v1.csv: all 75 test fraud + the first 425 legitimate rows of the seed-42 order of time_split_seed42_v2.csv (prefix), legitimate weight 56,887 / 425 so weighted metrics stand for test.csv",
+   "run": "runs/qi/tuna17-locked-test500-w2 on Tuna-17 with the train runs' config.json (same chain, encoding, 4,096 shots, readout calibration every 50 rows)",
+   "script": "scripts/eval_chip_trained.py --part test --valid-run runs/qi/tuna17-locked-test500-w2 --out runs/test/chip_trained_test.csv",
+   "model": "as chip_evaluation_plan: QSVM trained on the chip features of all measured train rows (parts 1, 2, 2r), scored on the chip features of the test sample; references ideal QSVM and random forest, logistic, SVM-RBF on the same rows",
+   "primary": "weighted AP on the test sample, chip vs ideal QSVM, paired stratified bootstrap (2,000) of the difference",
+   "success": "chip AP >= ideal AP - 0.02, or the 95% interval of chip - ideal contains 0 (same as valid)",
+   "timing": "scored after the train runs are complete (2,520 rows or every row that could be measured, counted)"
+  },
+  "rules": [
+   "each level is scored once; eval_test.py refuses a second run unless a reason is given, which is logged in runs/test/RERUNS.md, and both versions are reported",
+   "no model, encoding, grid or selection rule changes after this plan",
+   "a code error found after scoring is fixed, logged, and both numbers are reported"
+  ]
+ }
 }

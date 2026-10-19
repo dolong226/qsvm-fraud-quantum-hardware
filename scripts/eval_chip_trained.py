@@ -10,6 +10,10 @@ of each model's own train features. Valid rows are weighted (weight column) to s
 
 Without --valid-run (valid rows not measured yet) the chip-trained model scores the noiseless features of
 the full valid.csv. That run is labelled a code check, not a result: train and score features differ.
+
+Test (level B of test_plan, once): the same with the chip run of runs/samples/test500_v1.csv
+  venv-quafu/Scripts/python scripts/eval_chip_trained.py --part test \
+      --valid-run runs/qi/tuna17-locked-test500-w2 --out runs/test/chip_trained_test.csv
 """
 
 from pathlib import Path
@@ -55,7 +59,9 @@ def main():
                    help="one or more runs of the same circuits (e.g. measured in parallel by two team accounts, p2r "
                         "being part 2 measured from the other end); each run keeps its own readout calibration; a "
                         "row measured in several runs is taken from the first")
-    p.add_argument("--valid-run", type=Path)
+    p.add_argument("--valid-run", type=Path, help="chip run of the rows that are scored")
+    p.add_argument("--part", choices=["valid", "test"], default="valid",
+                   help="part the scored rows come from; test only with its chip run (runs/locked_design.json, test_plan)")
     p.add_argument("--bags", type=int, default=25)
     p.add_argument("--select", choices=["1se", "best"], default="1se")
     p.add_argument("--raw", action="store_true", help="chip features without readout correction")
@@ -68,7 +74,13 @@ def main():
     if any((c["chain"], c["encoding"]) != (cfgs[0]["chain"], cfgs[0]["encoding"]) for c in cfgs):
         raise ValueError("train runs differ in chain or encoding")
     enc = cfgs[0]["encoding"]
-    train_full, valid_full = read_part("time_split", "train"), read_part("time_split", "valid")   # with record_id
+    if args.part == "test" and not args.valid_run:
+        raise SystemExit("--part test needs the chip run of the test sample (--valid-run)")
+    if args.valid_run:
+        vc = json.loads((ROOT / args.valid_run / "config.json").read_text(encoding="utf-8"))
+        if (vc["chain"], vc["encoding"]) != (cfgs[0]["chain"], cfgs[0]["encoding"]):
+            raise ValueError("scored run differs from the train runs in chain or encoding")
+    train_full, valid_full = read_part("time_split", "train"), read_part("time_split", args.part)   # with record_id
 
     parts, planned = [], set()
     for r in args.train_run:
@@ -90,7 +102,7 @@ def main():
     if args.valid_run:
         xv_chip, va, vplanned = chip_rows(ROOT / args.valid_run, valid_full, n, corrected=not args.raw)
         label = "result"
-        print(f"valid rows on the chip: {len(va)} of {len(vplanned)} ({int(va['Class'].sum())} fraud)")
+        print(f"{args.part} rows on the chip: {len(va)} of {len(vplanned)} ({int(va['Class'].sum())} fraud)")
     else:
         va = valid_full.assign(weight=1.0)
         xv_chip = None
