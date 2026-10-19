@@ -140,7 +140,14 @@ def main():
     print(df.to_string(index=False))
     lo, mid, hi = paired_boot(yv, wv, scores["QSVM chip"], scores["QSVM ideal"])
     print(f"QSVM chip - ideal, weighted AP: {mid:+.3f} [{lo:+.3f}, {hi:+.3f}] (paired bootstrap, 2,000)")
-    df.assign(chip_minus_ideal=f"{mid:+.3f} [{lo:+.3f}, {hi:+.3f}]").to_csv(ROOT / args.out, index=False)
+    # the same paired bootstrap against each classical model, for "on par with classical within the error"
+    vs = {}
+    for o in ("logistic", "svm_rbf", "random_forest"):
+        lo2, mid2, hi2 = paired_boot(yv, wv, scores["QSVM chip"], scores[o])
+        vs[o] = f"{mid2:+.3f} [{lo2:+.3f}, {hi2:+.3f}]"
+        print(f"QSVM chip - {o}, weighted AP: {vs[o]} (paired bootstrap, 2,000)")
+    df.assign(chip_minus_ideal=f"{mid:+.3f} [{lo:+.3f}, {hi:+.3f}]",
+              qsvm_chip_minus_this=df["model"].map(vs)).to_csv(ROOT / args.out, index=False)
 
 
 if __name__ == "__main__":
