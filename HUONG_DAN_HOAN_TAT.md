@@ -12,17 +12,135 @@ Mọi lệnh dưới đây chạy trong PowerShell, đứng ở thư mục gốc
 - `venv-qi` cho việc **đo trên chip** (Quantum Inspire);
 - `venv-quafu` cho việc **chấm** (chỉ cần CPU, không cần chip hay quota).
 
-## Tình trạng lúc 19/10 18:00 (đọc trước)
+## LÀM TỪNG BƯỚC: chip chạy lại, đo đủ toàn bộ train (đọc phần này trước)
 
-- **Chip:** mọi chip phần cứng của Quantum Inspire `OFFLINE` từ khoảng 16:27. Các lô đã gửi nằm chờ trên server; hai bộ chạy nền trên máy chính vẫn chạy và tự tiếp tục khi chip lên lại.
-- **Đã có trên chip:** valid 500/500; train 2.097/2.520 (phần 1: 1.317; bản tạm phần 2 của thành viên trong `runs\qi\tuna17-locked-train-w2-p2-tam`: 658; `p2r`: 122); test 14/500.
-- **Paper và slide đang ghi bản 2.097 giao dịch** (AP chip 0,753, ngang cổ điển) và **test mức A đã chấm** (QSVM 0,782, thứ ba trong bảy). Mức A không chạy lại.
-- **Nếu chip không hoạt động lại trước hạn nộp:** paper và slide hiện tại là bản nộp. Chỉ còn việc của đội (bước 7 bảng dưới) và kiểm tra dữ liệu đã đóng gói (mục 6).
-- **Nếu chip hoạt động lại:**
-  1. Thành viên chạy lại **đúng lệnh cũ** (`--range 0:2641`, không thêm `--submit-for 0`). Lệnh thu các lô đang chờ rồi đo tiếp đến khi tự thoát; gửi `ket-qua-p2.zip`.
-  2. Giải nén vào `...-p2` (mục 3). Từ đó trở đi tự động: dừng `p2r`, chấm chính thức, đo test.
-  3. Sửa paper và slide theo mục 7, chấm test mức B theo mục 8.
-  4. Nếu thành viên **không chạy tiếp được**: chép bản tạm vào chỗ của bản cuối (mục 3, cuối mục). `p2r` sẽ đo nốt phần còn thiếu bằng tài khoản thứ nhất, chậm hơn.
+Lúc 19/10 18:50: train trên chip có 1.443/2.520 giao dịch đủ 3 mạch (chưa tính bản tạm của thành viên). Paper và slide đang ghi bản 2.097 giao dịch; test mức A đã chấm. Mục tiêu bây giờ: **đủ 2.520 giao dịch train**, chấm lại chính thức, thay số trong paper/slide, rồi chấm test mức B.
+
+Hai máy chia nhau phần 2 tại mạch 2.641:
+- **máy thành viên** (Mac, tài khoản của thành viên): mạch 0–2.640, thư mục `runs/qi/tuna17-locked-train-w2-p2`, đang ở 2.005;
+- **máy chính** (Windows, tài khoản thứ nhất): mạch 2.641–3.659, chạy tự động (`p2r`), lúc 18:50 ở 385/1.019.
+
+### Bước 1. Máy thành viên: đo tiếp đến khi xong
+
+Mở Terminal, vào thư mục dự án (thư mục có `scripts` và `runs`), chạy **đúng lệnh cũ**:
+
+```bash
+cd ~/Downloads/HVTC          # sửa cho đúng chỗ thư mục dự án
+venv-qi/bin/python scripts/qi_run.py --run tuna17-locked-train-w2-p2 --range 0:2641 --bit-order --readout-cal 50 --poll 30
+```
+
+- Lệnh tự thu các lô đã gửi trước khi chip tắt, rồi đo tiếp. Màn hình hiện `done N/2641`.
+- Chip tắt giữa chừng thì màn hình báo `Tuna-17 is offline ... retrying`: cứ để đó, nó tự thử lại.
+- **Xong** khi lệnh tự thoát, dòng cuối có `expectations.csv: ...`. Không tắt máy, không cho máy ngủ trong lúc chạy.
+- Phải dừng sớm: `Ctrl+C`, rồi vẫn gửi file như bước 2 (máy chính sẽ đo bù phần thiếu).
+
+### Bước 2. Máy thành viên: gửi đúng 1 file
+
+```bash
+ls runs/qi/tuna17-locked-train-w2-p2/jobs          # phải trống (không còn file .qpy) nếu đã chạy xong
+zip -j ~/Desktop/ket-qua-p2.zip runs/qi/tuna17-locked-train-w2-p2/results.jsonl
+```
+
+Gửi `ket-qua-p2.zip` trên Desktop (Zalo, Drive, email), kèm dòng `done N/2641` cuối cùng. File chỉ có số đo và mã job, không có token.
+
+### Bước 3. Máy chính: đặt file vào đúng chỗ
+
+Mở PowerShell **ở thư mục repo** (`D:\Repositories\HVTC`). Chọn một trong hai cách, tùy file nhận được:
+
+```powershell
+# a) nhận được file zip, nằm trong Downloads:
+Expand-Archive $env:USERPROFILE\Downloads\ket-qua-p2.zip -DestinationPath runs\qi\tuna17-locked-train-w2-p2 -Force
+
+# b) đã giải nén ra results.jsonl ở thư mục repo:
+Move-Item results.jsonl runs\qi\tuna17-locked-train-w2-p2\results.jsonl -Force
+```
+
+Kết quả phải là file `runs\qi\tuna17-locked-train-w2-p2\results.jsonl` (khoảng 150–200 MB). **Không** đặt vào thư mục `...-p2-tam` (đó là bản tạm, giữ nguyên).
+
+### Bước 4. Máy chính: kiểm tra
+
+```powershell
+venv-quafu\Scripts\python scripts\chip_status.py
+```
+
+Đọc phần `== train`:
+- dòng `tuna17-locked-train-w2-p2`: cột `circuits` phải bằng số `done N` thành viên báo (ví dụ `2641/3660`; mẫu số 3.660 là cả phần 2, bình thường);
+- dòng cuối `rows with all three bases, all runs together: X/2520`: số giao dịch train đủ 3 mạch. **Đủ khi X = 2520.**
+
+Nếu X chưa đủ: phần còn thiếu thuộc phía `p2r` (máy chính) và nó đang đo tiếp; không cần làm gì, chỉ chờ.
+
+### Bước 5. Chờ máy chính tự làm phần còn lại
+
+Bộ chạy nền (`scripts/ops/keep_p2r.sh`, `scripts/ops/finish_chip.sh`) kiểm tra 5 phút một lần. Khi X = 2520 nó tự:
+1. dừng `p2r`;
+2. **chấm chính thức** (5–15 phút), ra `runs\eval_chip_trained.csv` và `runs\eval_chip_trained.log`;
+3. đo 500 giao dịch test trên chip (khoảng 5 giờ), rồi đóng gói dữ liệu.
+
+Theo dõi:
+
+```powershell
+Get-Content runs\ops.log -Tail 5
+```
+
+Dòng `evaluation done` nghĩa là đã có kết quả chính thức. Kiểm tra bộ chạy nền còn sống: `Get-CimInstance Win32_Process | ? { $_.CommandLine -like '*scripts/ops/*' }` phải ra ít nhất 2 dòng; nếu không có dòng nào (ví dụ máy đã khởi động lại), chạy lại theo mục 4.
+
+**Không muốn chờ bộ chạy nền**, hoặc nó không chạy: khi X = 2520, tự chấm bằng tay:
+
+```powershell
+New-Item runs\qi\tuna17-locked-train-w2-p2r\STOP -ItemType File      # vòng lặp nền không bật lại p2r nữa
+Get-CimInstance Win32_Process -Filter "Name='python.exe'" | ? { $_.CommandLine -like '*tuna17-locked-train-w2-p2r*' } | % { Stop-Process -Id $_.ProcessId -Force }
+$env:PYTHONIOENCODING = 'utf-8'
+venv-quafu\Scripts\python scripts\eval_chip_trained.py --valid-run runs/qi/tuna17-locked-valid500-w2 > runs\eval_chip_trained.log 2>&1
+```
+
+(Lệnh tự dùng ba lần chạy train: phần 1, `p2`, `p2r`. Nếu chạy tay, khi xong thì xóa `runs\qi\tuna17-locked-test500-w2\STOP` và đo test theo mục 8.2.)
+
+### Bước 6. Đọc kết quả chính thức
+
+```powershell
+Get-Content runs\eval_chip_trained.log | Select-String -NotMatch warn
+```
+
+Từng dòng có nghĩa:
+
+| Dòng | Ý nghĩa | Ví dụ bản 2.097 |
+|---|---|---|
+| `train rows with all three bases on the chip: X of 2520 (Y fraud)` | số giao dịch train dùng để học; phải là 2520 (360 fraud) | 2097 (297) |
+| `valid rows on the chip: 500 of 500 (57 fraud)` | valid dùng để chấm | 500 (57) |
+| bảng, cột `ap` | AP có trọng số (chỉ số chính, càng cao càng tốt) | QSVM chip 0,753 |
+| cột `ap_lo`, `ap_hi` | khoảng tin cậy 95% của AP | 0,65–0,87 |
+| cột `roc_auc`, `caught@50/100/200` | chỉ số phụ: AUC; số gian lận (trên 57) trong 50/100/200 cảnh báo đầu | |
+| cột `params` | tham số được chọn (C, gamma) | C=0,1 |
+| `QSVM chip - ideal: +a [lo, hi]` | chip trừ lý tưởng. **Đạt tiêu chí** nếu a ≥ −0,02 hoặc khoảng [lo, hi] chứa 0 | +0,025 [−0,062; +0,106] |
+| `QSVM chip - logistic / svm_rbf / random_forest: ...` | QSVM chip trừ từng mô hình cổ điển. Khoảng chứa 0 = **ngang, không khác biệt có ý nghĩa thống kê** | −0,011 [−0,064; +0,030] |
+
+Ghi một dòng vào `NHAT_KY.md` (chạy `date` để lấy giờ thật): số dòng train, AP từng mô hình, các hiệu, đạt hay không. Báo nguyên trạng, kể cả khi kém hơn bản 2.097.
+
+### Bước 7. Thay số trong paper và slide
+
+Theo mục 7 (bảng liệt kê đúng từng câu, tìm bằng chữ `2.097` và `0,753`). Thay mọi số bằng số ở bước 6. Thêm câu "bản tạm trên 2.097 giao dịch cho AP 0,753" vào đoạn "Kết quả (19/10)" để không mất dấu bản cũ. Biên dịch (mục 7, cuối), mở PDF xem lại các trang đã sửa.
+
+### Bước 8. Chấm test mức B (khi test đủ 500/500)
+
+Bộ chạy nền tự đo test sau bước 5. Kiểm tra bằng `chip_status.py`, phần `== test`, dòng cuối phải là `500/500`. Khi đủ:
+
+```powershell
+venv-quafu\Scripts\python scripts\eval_chip_trained.py --part test --valid-run runs/qi/tuna17-locked-test500-w2 --out runs/test/chip_trained_test.csv > runs\test\level_b.log 2>&1
+Get-Content runs\test\level_b.log | Select-String -NotMatch warn
+```
+
+Đọc như bước 6 (gian lận trên test là 75 thay vì 57). Chỉ chạy **một lần**, sau khi train đã đủ 2.520 (theo `test_plan.amendment_chip_outage`). Thêm kết quả vào Bảng `tab:test` của paper và trang "Tập test" của slide (dòng "QSVM, học và chấm trên chip, 500 giao dịch test"), kèm một câu ở tóm tắt.
+
+### Bước 9. Lưu lên git
+
+```powershell
+venv-quafu\Scripts\python scripts\pack_chip_data.py
+git add runs/qi/*/results.jsonl.gz runs/eval_chip_trained.csv runs/test NHAT_KY.md README.md reports/paper/paper.tex reports/paper/paper.pdf reports/slides/slides.tex reports/slides/slides.pdf
+git commit -m "Full train on the chip: final chip-trained result"
+git push hw hw-main:main
+```
+
+Không dùng `git add runs` hay `git add .`: sẽ kéo theo các file tạm (`STOP`, `expectations.csv`, `*.err`). Sửa luôn bảng "Đang làm" trong `README.md` cho khớp.
 
 ## Quy trình tóm tắt (làm theo thứ tự)
 
@@ -204,7 +322,7 @@ File `results.jsonl` quá lớn nên git chỉ giữ bản nén `.gz`:
 
 ```powershell
 venv-quafu\Scripts\python scripts\pack_chip_data.py
-git add runs NHAT_KY.md
+git add runs/qi/*/results.jsonl.gz runs/eval_chip_trained.csv runs/test NHAT_KY.md
 git commit -m "Chip data and final chip-trained result"
 git push hw hw-main:main
 ```
