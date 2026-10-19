@@ -138,6 +138,14 @@
    "change": "part 2 (the 1,203 rows of runs/qi/tuna17-locked-train-w2-p2) is also measured by the first account from the other end of the same circuit order, in run runs/qi/tuna17-locked-train-w2-p2r (same config.json and samples.csv, qi_run.py --reverse), while the team member keeps measuring it from the start. This replaces 'rows the second run does not finish go back to the first run' by the same idea run in parallel. Same chip, circuits and shots.",
    "analysis": "eval_chip_trained.py takes the runs in the order part 1, p2, p2r; each run's features use its own readout calibration circuits; a row measured in several runs is taken from the first of them. Everything else unchanged.",
    "reason": "three empty batch jobs left PLANNED by processes killed on 18/10 counted toward the 5-batch queue limit, so the first account ran 2 batches at a time from 01:00 to 13:18 on 19/10; they were queued so the server closed them, and qi_run.py now does this at start"
+  },
+  "amendment_drift_window_p2_100": {
+   "written": "2026-10-19 19:31 (+07:00), before the window is re-measured",
+   "finding": "chip_drift.py on the member's partial part-2 file (p2-tam, 2,005 circuits): calibration window 100 (batch 873355) has P(1|1) = 0.795 on chain qubit 12, below the 0.8 limit; every other window of every run is >= 0.821.",
+   "rule_applied": "exclusions rule above: reported and re-measured, not silently dropped.",
+   "rows": "the 50 part-2 samples at positions 100-149 of the run order (samples.sample(frac=1, random_state=42)), 6 fraud; their 150 circuits were measured in batches 873355 onward, right after that calibration.",
+   "re_measurement": "run tuna17-locked-train-w2-redo100 (same config.json as p2, samples.csv = those 50 rows, own readout calibration), first account. In merging it comes before p2, p2-tam and p2r, so its copy replaces the flagged one; the final evaluation waits for it.",
+   "reporting": "both versions reported: the official result uses the re-measured rows; a sensitivity run with the 50 rows left out of train is reported alongside. If the chip does not return in time, the result is reported with the flagged rows and the sensitivity run."
   }
  },
  "economic_plan": {
