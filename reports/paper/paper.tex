@@ -52,7 +52,7 @@
 chúng tôi chứng minh cổng CZ chính là một tương tác ZZ với hệ số cố định, rồi xây một feature map một lớp gồm $R_Y R_Z$ trên
 15 qubit và một chuỗi 14 cổng CZ (độ sâu 5), đo theo ba cơ sở để lấy 87 kỳ vọng làm projected quantum kernel. Một định lý
 dạng đóng cho biết chính xác giá trị mà chip phải đo; định lý này được kiểm chứng bằng hai mô phỏng độc lập (sai số
-$10^{-15}$) và trên chip Tuna-17 ($\expv{Z}$, $\expv{ZZ}$: $r=0{,}986$ trên 1.313 giao dịch). Mạch 30 qubit chạy trên chip Baihua
+$10^{-15}$) và trên chip Tuna-17 ($\expv{Z}$, $\expv{ZZ}$: $r=0{,}986$ trên 2.101 giao dịch). Mạch 30 qubit chạy trên chip Baihua
 không cần SWAP; kernel tính từ số đo chip tách lớp ngang kernel lý tưởng (AUC 0,949 so với 0,950). Khi học và chấm hoàn toàn trên số đo
 Tuna-17 (2.097 giao dịch train và 500 giao dịch valid đo trên chip), QSVM đạt AP 0,753, ngang các mô hình cổ điển học trên cùng dữ liệu
 (logistic regression và SVM-RBF 0,777, random forest 0,733; khoảng tin cậy 95\% của mọi hiệu đều chứa 0) và không kém cùng quy trình trên giá trị
@@ -762,7 +762,7 @@ AP 0,02--0,18, trong khi chip tái tạo $\expv{Z}$ với tương quan 0,95. Bà
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.95\textwidth]{fig_chip_vs_ideal.pdf}
-\caption{Tuna-17, mạch đã khóa, 1.351 giao dịch train đã đo (mỗi giao dịch 3 mạch, 4.096 shot), số đo đã hiệu chỉnh lỗi đọc so
+\caption{Tuna-17, mạch đã khóa, 2.101 giao dịch train đã đo (mỗi giao dịch 3 mạch, 4.096 shot), số đo đã hiệu chỉnh lỗi đọc so
 với Định lý~\ref{thm:closed}. Đường đứt: chip = lý tưởng.}
 \label{fig:chipideal}
 \end{figure}
@@ -778,7 +778,7 @@ Lần chạy (số giao dịch) & $X$ & $Y$ & $Z$ & $XX$ & $YY$ & $ZZ$ \\
 \midrule
 Tuna-17, thiết kế 15$\times$2 đầu (68) & 0,91 & 0,82 & 0,997 & 0,61 & 0,84 & 0,989 \\
 Tuna-17, xích đạo, thí điểm (60) & 0,73 & 0,82 & 0,991 & 0,58 & 0,75 & 0,987 \\
-Tuna-17, mạch đã khóa, train (1.351) & 0,61 (0,73) & 0,33 (0,61) & 0,986 (0,96) & 0,07 (0,32) & 0,74 (0,61) & 0,986 (0,92) \\
+Tuna-17, mạch đã khóa, train (2.101) & 0,61 (0,73) & 0,34 (0,62) & 0,986 (0,96) & 0,10 (0,46) & 0,74 (0,61) & 0,986 (0,92) \\
 Tuna-17, mạch đã khóa, valid (500) & 0,59 (0,77) & 0,23 (0,43) & 0,984 (0,96) & 0,09 (0,42) & 0,64 (0,57) & 0,972 (0,93) \\
 Baihua, 30 qubit, thí điểm (60) & 0,86 & -- & 0,962 & -- & 0,92 & 0,951 \\
 \midrule
@@ -796,8 +796,12 @@ mã hóa xích đạo: theo~\eqref{eq:bloch}, $y_k=\sin a_k\sin b_k$ nhỏ khi p
 \item $\expv{X}$, $\expv{Y}$ co lại (hệ số 0,61--0,72) do mất pha ($T_2$); riêng qubit logic 0 và 1 (vật lý 0 và 1) đọc $\expv{X}$ kém ($r=-0{,}02$ và
 $0{,}41$, các qubit khác 0,79--0,99), khớp với tình trạng qubit vật lý 0 đã ghi nhận ngày 17/10.
 \item Tương quan ổn định qua 6 đoạn thời gian của lần đo ($\expv{Z}$: 0,99 ở cả 6 đoạn), tức chip không trôi trong lúc đo. Mạch hiệu chuẩn
-lặp lại sau mỗi 50 giao dịch: ở cả 39 cửa sổ đã đo (train, valid và đầu lần đo test), xác suất đọc đúng $\ket{1}$ của mọi qubit trong chuỗi
-$\ge0{,}821$ (thấp nhất ở qubit logic 6), trên ngưỡng 0,8 đã ghi trước, nên không cửa sổ nào phải đo lại (\f{scripts/chip_drift.py}).
+lặp lại sau mỗi 50 giao dịch: ở 54 trong 55 cửa sổ đã đo (train, valid và đầu lần đo test), xác suất đọc đúng $\ket{1}$ của mọi qubit trong
+chuỗi $\ge0{,}821$, trên ngưỡng 0,8 đã ghi trước. Cửa sổ còn lại, trong bản tạm phần 2 của thành viên (cửa sổ 100, qubit logic 12), đạt 0,795.
+Theo quy tắc ghi trước, cửa sổ này được báo cáo và đo lại chứ không bị bỏ: 50 giao dịch của nó (6 gian lận) được đo lại trong lần chạy riêng
+\f{tuna17-locked-train-w2-redo100} khi chip hoạt động lại (bổ sung kế hoạch \f{amendment_drift_window_p2_100}). Kiểm tra độ nhạy: bỏ hẳn 50 giao
+dịch đó khỏi train, AP chip vẫn 0,753; các mô hình cổ điển gần như không đổi (logistic 0,777, SVM-RBF 0,776), riêng bản lý tưởng giảm còn 0,685
+(\f{scripts/chip_drift.py}, \f{runs/eval_chip_trained_interim_p2tam_no_w100.csv}).
 \item 500 giao dịch valid đo trên chip cho cùng mẫu hình (Hình~\ref{fig:chipidealvalid}): $\expv{Z}$ 0,984, $\expv{ZZ}$ 0,972.
 \end{enumerate}
 

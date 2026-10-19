@@ -192,7 +192,7 @@ Baihua & 30 & 0,962 & 0,951 & \hl{0,949} & 0,950 \\
 \scriptsize hệ số tương quan chip–lý thuyết; thí điểm 60 mẫu train trên mỗi chip
 \end{frame}
 
-\begin{frame}{Chip khớp lý thuyết: 1.851 giao dịch, 87 số đo mỗi giao dịch}
+\begin{frame}{Chip khớp lý thuyết: 2.601 giao dịch, 87 số đo mỗi giao dịch}
 \begin{columns}[T]
 \column{0.6\textwidth}
 \centering
@@ -204,7 +204,7 @@ Baihua & 30 & 0,962 & 0,951 & \hl{0,949} & 0,950 \\
 \item Ổn định suốt lần đo: $\expv{Z}$ giữ $r=0{,}99$ ở cả 6 đoạn thời gian
 \item $\expv{Y}$, $\expv{XX}$: $r$ thấp vì giá trị đúng gần như không đổi (ngang nhiễu shot), \emph{không} vì chip hỏng; định lý báo trước điều này
 \item Học từ chính các số đo này: AP trên CV \hl{0,8709}, bằng lý tưởng 0,8706
-\item Valid (500): $\expv{Z}$ 0,984, $\expv{ZZ}$ 0,972; lỗi đọc trên ngưỡng ghi trước ở cả 39 cửa sổ
+\item Valid (500): $\expv{Z}$ 0,984, $\expv{ZZ}$ 0,972; lỗi đọc trên ngưỡng ở 54/55 cửa sổ, cửa sổ còn lại được đo lại
 \end{itemize}
 \end{columns}
 \src{Tuna-17, train của khóa hiện tại, đã hiệu chỉnh lỗi đọc; scripts/paper\_figures.py, qubit\_mapping.py}
