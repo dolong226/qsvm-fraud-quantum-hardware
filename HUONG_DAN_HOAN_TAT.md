@@ -152,11 +152,35 @@ Sau khi clone mới, chạy `venv-quafu\Scripts\python scripts\pack_chip_data.py
 
 ## 7. Cập nhật paper và slide
 
-| Nơi | Sửa gì |
+Số tạm hiện là: **1.317** dòng train; AP chip **0,765**, lý tưởng **0,764**, hiệu **+0,000 [−0,000; +0,007]**; không hiệu chỉnh đọc 0,764; logistic 0,764, SVM-RBF 0,776, RF 0,718. Lấy số chính thức từ `runs\eval_chip_trained.csv` (mục 5), rồi sửa đúng các chỗ sau. Tìm nhanh bằng cách tìm chữ `bản tạm` trong hai file.
+
+**`reports/paper/paper.tex`**
+
+| Chỗ (tìm theo đoạn chữ) | Sửa |
 |---|---|
-| `reports/paper/paper.tex`, bảng `tab:chippred` (mục 6.6) | thêm dòng "Tuna-17, học và chấm trên chip (N giao dịch train, 500 valid)" với AP chip, AP lý tưởng, hiệu số và khoảng tin cậy |
-| phần tóm tắt và kết luận của paper | thay số tạm bằng số chính thức |
-| `reports/slides/slides.tex`, trang "Chạy trên chip thật" | như trên |
+| Tóm tắt: "Khi học và chấm hoàn toàn trên số đo Tuna-17 (bản tạm: 1.317 giao dịch train..." | số dòng train, AP chip, AP lý tưởng, hiệu và khoảng tin cậy; bỏ chữ "bản tạm" |
+| Bảng `tab:compare`, dòng "Chip so với mô phỏng" | như trên |
+| Đoạn "Nhận xét" ngay sau bảng đó: "(bản tạm: AP 0,765 so với 0,764 lý tưởng..." | như trên |
+| Bảng `tab:chippred`, dòng "Tuna-17, học và chấm hoàn toàn trên chip" | thay số; bỏ "bản tạm trên 1.317 dòng train phần 1" và "Bản đủ 2.520 dòng: đang đo" |
+| Đoạn "\paragraph{Kết quả tạm (19/10).}" | đổi tên thành "Kết quả"; thay mọi số (kể cả số dòng train và số gian lận, lấy từ dòng `train rows with all three bases` mà script in ra); nếu chưa đủ 2.520 thì ghi rõ con số |
+| Mục Giới hạn: "Kết quả học và chấm hoàn toàn trên chip mới là bản tạm..." | bỏ ý "bản tạm", giữ ý "valid chỉ có 57 gian lận nên khoảng tin cậy rộng" |
+| Kết luận: "(AP 0,765 so với 0,764 lý tưởng, bản tạm)" | thay số, bỏ "bản tạm" |
+
+**`reports/slides/slides.tex`**
+
+| Chỗ | Sửa |
+|---|---|
+| Trang "Chạy trên chip thật": "Học và chấm hoàn toàn trên chip (500 valid): AP 0,765..." | thay số, bỏ "(bản tạm)" |
+| Trang so sánh với Arora, dòng "Lên chip" | như trên |
+| Trang kết luận: "không mất chất lượng ... (AP 0,765 so với 0,764)" | thay số |
+| Trang kết luận, dòng "Tiếp theo" | bỏ ý "bản đủ 2.520 giao dịch đang đo" |
+| Các chỗ ghi "5.520 mạch" | đổi thành tổng số mạch đã đo trên Tuna-17 (cộng cột `circuits` của `chip_status.py` cho train, valid, test) |
+
+**Khi có kết quả test** (mục 8):
+- **Paper:** thêm một tiểu mục "Tập test" ngay sau tiểu mục "Dự đoán từ số đo chip", gồm một bảng giống bảng kết quả chính (AP trung bình ± độ lệch chuẩn của từng mô hình, khoảng tin cậy hiệu với QSVM, số tiền ở 100 cảnh báo đầu), và dòng mức B nếu có. Ghi rõ "kế hoạch ghi trước, chấm một lần", kèm commit `a9804c9`.
+- **Slide:** thêm một trang ngay sau trang "Kết quả AP".
+- **Tóm tắt và kết luận:** thêm một câu về test.
+- **Báo cáo nguyên trạng**, kể cả khi QSVM kém hơn.
 
 Biên dịch (chạy 2 lần để cập nhật tham chiếu):
 
