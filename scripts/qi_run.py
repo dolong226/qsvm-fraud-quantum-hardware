@@ -21,7 +21,7 @@ Main run on the shared sample file:
       --bit-order --readout-cal 50
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import argparse
 import asyncio
@@ -31,7 +31,9 @@ import warnings
 
 import numpy as np
 import pandas as pd
+from compute_api_client import ApiClient, BatchJobsApi, BatchJobStatus, JobsApi
 from compute_api_client.exceptions import ApiException
+from qi2_shared.client import config as qi_config
 from qiskit import QuantumCircuit, transpile
 from qiskit_quantuminspire.qi_jobs import QIJob
 from qiskit_quantuminspire.qi_provider import QIProvider
@@ -67,6 +69,9 @@ def parse_args():
     p.add_argument("--submit-for", type=float,
                    help="hours: after this, submit no new batches, wait for the ones in the queue, then stop "
                         "(0 = only collect the batches already in the queue)")
+    p.add_argument("--reverse", action="store_true",
+                   help="submit the circuits in reverse order (a second account measuring the same samples "
+                        "from the other end)")
     return p.parse_args()
 
 
@@ -299,6 +304,10 @@ def main():
     config = setup_run(args, run_dir, backend)
     samples = pick_samples(args, config, run_dir)
     circuits = all_circuits(args, config, samples)
+    if args.reverse:
+        first = {k: v for k, v in circuits.items() if k == "bit_order|Z"}
+        circuits = first | dict(reversed([(k, v) for k, v in circuits.items() if k not in first]))
+    clear_stuck_batches()
     jobs_dir = run_dir / "jobs"
     jobs_dir.mkdir(exist_ok=True)
     results_path = run_dir / "results.jsonl"
@@ -328,6 +337,30 @@ def main():
 
     exp = expectations(run_dir, samples, len(config["chain"]))
     print(f"expectations.csv: {len(exp)} samples")
+
+
+def clear_stuck_batches(min_age=timedelta(minutes=10)):
+    """A run killed between creating a batch job and enqueueing it leaves an empty PLANNED batch, and the
+    server counts it toward the 5-batch queue limit (three of them cut this account to 2 batches on 19/10).
+    Enqueue the empty ones so the server closes them; only report ones that hold circuits."""
+    async def run():
+        async with ApiClient(qi_config()) as api:
+            batches = BatchJobsApi(api)
+            page = await batches.read_batch_jobs_batch_jobs_get(status=BatchJobStatus.PLANNED, size=100)
+            for b in page.items:
+                if datetime.now(timezone.utc) - b.created_on < min_age:
+                    continue   # may be a batch another run is creating right now
+                if (await JobsApi(api).read_jobs_jobs_get(batch_job_id=b.id, size=1)).items:
+                    print(f"planned batch {b.id} holds circuits and was never queued; check it on the website",
+                          flush=True)
+                    continue
+                await batches.enqueue_batch_job_batch_jobs_id_enqueue_patch(b.id)
+                print(f"empty planned batch {b.id} (created {b.created_on:%d/%m %H:%M} UTC) queued so the "
+                      "server closes it", flush=True)
+    try:
+        asyncio.run(run())
+    except (OSError, ApiException, asyncio.TimeoutError) as error:
+        print(f"could not check for stuck batches: {type(error).__name__}", flush=True)
 
 
 def poll_and_submit(pending, circuits, backend, config, jobs_dir, results_path, per_batch, queue_limit, submit=True):

@@ -37,7 +37,7 @@ def chip_rows(run_dir, part_df, n, corrected):
             [["weight"]].reset_index())
     df = part_df.assign(record_id=part_df["record_id"].astype(str))
     rows = rows.merge(df, on="record_id", validate="1:1", how="left")
-    return x, rows, len(samples)
+    return x, rows, set(samples["record_id"].astype(str))
 
 
 def qsvm(xt, yt, times, xv, rule, bags, seed=0):
@@ -50,9 +50,11 @@ def qsvm(xt, yt, times, xv, rule, bags, seed=0):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--train-run", type=Path, nargs="+",
-                   default=[Path("runs/qi/tuna17-locked-train-w2"), Path("runs/qi/tuna17-locked-train-w2-p2")],
-                   help="one or more runs of the same circuits (e.g. measured in parallel by two team accounts); each run "
-                        "keeps its own readout calibration; a row measured in several runs is taken from the first")
+                   default=[Path("runs/qi/tuna17-locked-train-w2"), Path("runs/qi/tuna17-locked-train-w2-p2"),
+                            Path("runs/qi/tuna17-locked-train-w2-p2r")],
+                   help="one or more runs of the same circuits (e.g. measured in parallel by two team accounts, p2r "
+                        "being part 2 measured from the other end); each run keeps its own readout calibration; a "
+                        "row measured in several runs is taken from the first")
     p.add_argument("--valid-run", type=Path)
     p.add_argument("--bags", type=int, default=25)
     p.add_argument("--select", choices=["1se", "best"], default="1se")
@@ -68,13 +70,13 @@ def main():
     enc = cfgs[0]["encoding"]
     train_full, valid_full = read_part("time_split", "train"), read_part("time_split", "valid")   # with record_id
 
-    parts, planned = [], 0
+    parts, planned = [], set()
     for r in args.train_run:
         if not (ROOT / r / "results.jsonl").exists():
             print(f"{r}: no results yet, skipped")
             continue
-        x, rows, n_planned = chip_rows(ROOT / r, train_full, n, corrected=not args.raw)
-        planned += n_planned
+        x, rows, ids = chip_rows(ROOT / r, train_full, n, corrected=not args.raw)
+        planned |= ids
         print(f"{r}: {len(rows)} rows with all three bases")
         parts.append((x, rows))
     xt_chip = np.vstack([x for x, _ in parts])
@@ -83,12 +85,12 @@ def main():
     xt_chip, tr = xt_chip[first], tr[first].reset_index(drop=True)
     yt, times = tr["Class"].to_numpy(), tr["Time"].to_numpy()
     xt_ideal = analytic_one_layer(angles(tr, enc), sp)
-    print(f"train rows with all three bases on the chip: {len(tr)} of {planned} ({int(yt.sum())} fraud)")
+    print(f"train rows with all three bases on the chip: {len(tr)} of {len(planned)} ({int(yt.sum())} fraud)")
 
     if args.valid_run:
         xv_chip, va, vplanned = chip_rows(ROOT / args.valid_run, valid_full, n, corrected=not args.raw)
         label = "result"
-        print(f"valid rows on the chip: {len(va)} of {vplanned} ({int(va['Class'].sum())} fraud)")
+        print(f"valid rows on the chip: {len(va)} of {len(vplanned)} ({int(va['Class'].sum())} fraud)")
     else:
         va = valid_full.assign(weight=1.0)
         xv_chip = None
