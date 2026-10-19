@@ -43,8 +43,8 @@ Các phần cần đủ: **train 2.520 giao dịch** (360 gian lận), **valid 5
 | Thư mục `runs\qi\...` | Nội dung | Tài khoản | Tình trạng lúc 14:45 ngày 19/10 |
 |---|---|---|---|
 | `tuna17-locked-train-w2` | train phần 1, 1.317 giao dịch | máy chính | **xong** |
-| `tuna17-locked-train-w2-p2` | train phần 2, 1.203 giao dịch, đo từ đầu | thành viên đo song song | đang chạy trên máy bạn ấy |
-| `tuna17-locked-train-w2-p2r` | cùng phần 2, đo **từ cuối lên** (`--reverse`) | máy chính | đang chạy |
+| `tuna17-locked-train-w2-p2` | train phần 2, mạch 0–2.640 (`--range 0:2641`), đo từ đầu | thành viên đo song song | đang chạy trên máy bạn ấy, tự dừng khi xong phần mình |
+| `tuna17-locked-train-w2-p2r` | cùng phần 2, mạch 2.641–3.659 (`--range 2641:3660`), đo **từ cuối lên** (`--reverse`) | máy chính | đang chạy, tự dừng khi xong phần mình |
 | `tuna17-locked-valid500-w2` | 500 giao dịch valid | máy chính | **xong** |
 | `tuna17-locked-test500-w2` | 500 giao dịch test (chỉ đo, chưa chấm) | máy chính | **tạm dừng** (có file `STOP`); bộ chạy nền tự đo tiếp khi train đủ (mục 2) |
 
@@ -60,12 +60,12 @@ Máy chính có một bộ chạy nền tự hoàn tất (`finisher.sh` trong th
    - **tự chạy phép chấm chính thức** trên valid, ra `runs\eval_chip_trained.csv` và `runs\eval_chip_trained.log`.
 3. Sau đó **đo nốt 500 giao dịch test** trên chip (chỉ đo, không chấm), rồi đóng gói dữ liệu chip.
 
-Trong lúc chờ, `p2r` cứ đo tiếp từ cuối lên. Nếu chưa có file của bạn ấy, `p2r` sẽ đo lại cả những giao dịch bạn ấy đã đo. Việc này chỉ tốn thời gian chip, không làm sai kết quả.
+`p2r` chỉ đo phần của mình (mạch 2.641 trở đi) rồi tự dừng. Khi file của bạn ấy đã được giải nén vào máy chính, `p2r` bỏ giới hạn đó và đo bù mọi chỗ còn thiếu (nếu bạn ấy dừng sớm), cho đến khi bộ chạy nền thấy train đã kín. **Chỉ giải nén file cuối cùng** của bạn ấy, không giải nén bản sao lưu giữa chừng, nếu không `p2r` sẽ đo trùng phần bạn ấy đang đo.
 
 **Không tắt máy chính, không cho máy ngủ.** Nếu máy khởi động lại, bộ chạy nền mất; khi đó làm tay theo mục 4–8.
 
-**Máy thành viên:**
-- Chạy tiếp được bao lâu thì chạy, dừng lúc nào cũng được: bấm `Ctrl+C`, chạy lệnh thu nốt, chờ tự thoát (15–30 phút):
+**Máy thành viên:** từ 19/10 16:01, chạy với `--range 0:2641` và **tự thoát** khi xong phần mình (xem đầu `runs\qi	una17-locked-train-w2-p2\README.md`). Nếu phải dừng sớm:
+- bấm `Ctrl+C`, chạy lệnh thu nốt, chờ tự thoát (15–30 phút):
   ```powershell
   venv-qi\Scripts\python scripts\qi_run.py --run tuna17-locked-train-w2-p2 --bit-order --readout-cal 50 --poll 30 --submit-for 0
   ```

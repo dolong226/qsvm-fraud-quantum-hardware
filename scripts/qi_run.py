@@ -69,6 +69,8 @@ def parse_args():
     p.add_argument("--submit-for", type=float,
                    help="hours: after this, submit no new batches, wait for the ones in the queue, then stop "
                         "(0 = only collect the batches already in the queue)")
+    p.add_argument("--range", help="A:B, only circuits A..B-1 of the run's (forward) order, so two accounts can split one "
+                                   "run at a fixed point; the script stops when its share is done")
     p.add_argument("--reverse", action="store_true",
                    help="submit the circuits in reverse order (a second account measuring the same samples "
                         "from the other end)")
@@ -304,6 +306,9 @@ def main():
     config = setup_run(args, run_dir, backend)
     samples = pick_samples(args, config, run_dir)
     circuits = all_circuits(args, config, samples)
+    if args.range:
+        a, b = (int(x) for x in args.range.split(":"))
+        circuits = dict(list(circuits.items())[a:b])
     if args.reverse:
         first = {k: v for k, v in circuits.items() if k == "bit_order|Z"}
         circuits = first | dict(reversed([(k, v) for k, v in circuits.items() if k not in first]))

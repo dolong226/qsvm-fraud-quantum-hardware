@@ -1,5 +1,14 @@
 # Hướng dẫn đo phần 2 trên Tuna-17 (dành cho thành viên đo song song)
 
+> **Cập nhật 19/10 16:01: điểm cắt cố định, chạy tự dừng.** Máy bạn đo các mạch **0 đến 2.640**; máy của đội đo phần còn lại từ cuối lên. Làm một lần:
+> 1. Bấm `Ctrl+C` để dừng lệnh đang chạy.
+> 2. Lấy code mới: `git pull`
+> 3. Chạy lại với `--range 0:2641` (không còn `--submit-for`):
+>    - Windows: `venv-qi\Scripts\python scripts\qi_run.py --run tuna17-locked-train-w2-p2 --range 0:2641 --bit-order --readout-cal 50 --poll 30`
+>    - macOS: `venv-qi/bin/python scripts/qi_run.py --run tuna17-locked-train-w2-p2 --range 0:2641 --bit-order --readout-cal 50 --poll 30`
+>
+> Màn hình sẽ hiện `done N/2641`. Script đọc lại kết quả và các lô đang chờ, không đo trùng, và **tự thoát** khi đủ 2.641 mạch (dòng `expectations.csv: ...`). Sau đó làm Bước 5 (nén và gửi file). Nếu phải dừng sớm: `Ctrl+C`, chạy lệnh trên thêm `--submit-for 0` để thu nốt, rồi gửi file; phần thiếu máy của đội sẽ đo bù.
+
 Cảm ơn bạn đã giúp đội đo song song. Bạn sẽ chạy **đúng mạch đội đang chạy**, trên **chip Tuna-17**, bằng **tài khoản Quantum Inspire của chính bạn**, cho 1.203 giao dịch train chưa được đo (3.660 mạch kể cả mạch hiệu chuẩn). Bạn đo được bao nhiêu thì gửi lại bấy nhiêu; phần còn lại, tài khoản của đội đo nốt sau.
 
 **Quy tắc quan trọng:**
