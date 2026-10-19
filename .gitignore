@@ -47,3 +47,4 @@ Thumbs.db
 # Old planning documents and report drafts, kept locally only
 archive/docs-cu/
 archive/reports-nhap/
+runs/ops.log

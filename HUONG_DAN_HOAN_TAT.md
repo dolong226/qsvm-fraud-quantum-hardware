@@ -12,6 +12,22 @@ Mọi lệnh dưới đây chạy trong PowerShell, đứng ở thư mục gốc
 - `venv-qi` cho việc **đo trên chip** (Quantum Inspire);
 - `venv-quafu` cho việc **chấm** (chỉ cần CPU, không cần chip hay quota).
 
+## Quy trình tóm tắt (làm theo thứ tự)
+
+| # | Việc | Ai làm | Mục |
+|---|---|---|---|
+| 1 | Máy thành viên chạy `--range 0:2641` đến khi lệnh tự thoát, rồi gửi `ket-qua-p2.zip` | thành viên | 2 |
+| 2 | Giải nén file đó vào máy chính | bạn | 3 |
+| 3 | Chờ bộ chạy nền: tự dừng `p2r`, **tự chấm chính thức**, rồi tự đo test. Theo dõi `runs\ops.log` | tự động | 2, 3 |
+| 4 | Đọc `runs\eval_chip_trained.log`, kiểm tra tiêu chí đạt | bạn | 5 |
+| 5 | Thay số tạm trong paper và slide (12 chỗ), biên dịch PDF | bạn | 7 |
+| 6 | Đóng gói dữ liệu chip, commit, push | bạn | 6 |
+| 7 | Đội chốt: khai báo AI và vai trò, thời điểm chấm test | cả đội | |
+| 8 | Chấm test mức A; mức B khi `chip_status.py` báo test đủ 500/500 | bạn, khi đội đồng ý | 8 |
+| 9 | Đưa kết quả test vào paper và slide, commit, push | bạn | 7, 6 |
+
+Nếu chip ngừng (`OFFLINE`, `CALIBRATING`) thì cứ để các lệnh chạy: các lô đã gửi nằm trong hàng đợi trên server và chạy tiếp khi chip lên lại. Nếu máy chính khởi động lại, chạy lại bộ chạy nền (mục 4).
+
 ## 0. Xem tình trạng dữ liệu (làm bất cứ lúc nào)
 
 ```powershell
@@ -40,7 +56,7 @@ Các phần cần đủ: **train 2.520 giao dịch** (360 gian lận), **valid 5
 
 ## 1. Các lần chạy trên chip
 
-| Thư mục `runs\qi\...` | Nội dung | Tài khoản | Tình trạng lúc 14:45 ngày 19/10 |
+| Thư mục `runs\qi\...` | Nội dung | Tài khoản | Tình trạng lúc 16:45 ngày 19/10 |
 |---|---|---|---|
 | `tuna17-locked-train-w2` | train phần 1, 1.317 giao dịch | máy chính | **xong** |
 | `tuna17-locked-train-w2-p2` | train phần 2, mạch 0–2.640 (`--range 0:2641`), đo từ đầu | thành viên đo song song | đang chạy trên máy bạn ấy, tự dừng khi xong phần mình |
@@ -52,7 +68,7 @@ Ba lần chạy đầu cùng một bộ mạch và cùng config. Khi chấm, scr
 
 ## 2. Tự động trên máy chính (từ 19/10 15:33)
 
-Máy chính có một bộ chạy nền tự hoàn tất (`finisher.sh` trong thư mục tạm của phiên, nhật ký ở `watchdog.log`). Bộ này **không cần ai trông**:
+Máy chính chạy hai vòng lặp nền, mã nằm trong repo: `scripts/ops/keep_p2r.sh` (giữ `p2r` chạy) và `scripts/ops/finish_chip.sh` (tự hoàn tất). Nhật ký chung: `runs\ops.log`. Bộ này **không cần ai trông**:
 
 1. Đợi đến khi **mọi giao dịch train** có đủ 3 mạch trong ít nhất một lần chạy. Nó kiểm tra 5 phút một lần bằng `chip_status.py --missing train`.
 2. Khi đủ:
@@ -64,11 +80,12 @@ Máy chính có một bộ chạy nền tự hoàn tất (`finisher.sh` trong th
 
 **Không tắt máy chính, không cho máy ngủ.** Nếu máy khởi động lại, bộ chạy nền mất; khi đó làm tay theo mục 4–8.
 
-**Máy thành viên:** từ 19/10 16:01, chạy với `--range 0:2641` và **tự thoát** khi xong phần mình (xem đầu `runs\qi	una17-locked-train-w2-p2\README.md`). Nếu phải dừng sớm:
+**Máy thành viên:** từ 19/10 16:01, chạy với `--range 0:2641` và **tự thoát** khi xong phần mình (xem đầu `runs\qi\tuna17-locked-train-w2-p2\README.md`). Nếu phải dừng sớm:
 - bấm `Ctrl+C`, chạy lệnh thu nốt, chờ tự thoát (15–30 phút):
-  ```powershell
-  venv-qi\Scripts\python scripts\qi_run.py --run tuna17-locked-train-w2-p2 --bit-order --readout-cal 50 --poll 30 --submit-for 0
+  ```bash
+  venv-qi/bin/python scripts/qi_run.py --run tuna17-locked-train-w2-p2 --range 0:2641 --bit-order --readout-cal 50 --poll 30 --submit-for 0
   ```
+  (máy thành viên là macOS; trên Windows thay `venv-qi/bin/python` bằng `venv-qi\Scripts\python`)
 - Sau đó nén và gửi `results.jsonl`, theo Bước 5 trong `runs\qi\tuna17-locked-train-w2-p2\README.md`.
 - **Gửi càng sớm càng tốt**, vì bộ chạy nền chỉ biết phần của bạn ấy sau khi file được giải nén vào máy chính (mục 3).
 
@@ -79,12 +96,12 @@ Expand-Archive ket-qua-p2.zip -DestinationPath runs\qi\tuna17-locked-train-w2-p2
 venv-quafu\Scripts\python scripts\chip_status.py
 ```
 
-Kiểm tra: dòng `tuna17-locked-train-w2-p2` có số mạch khớp với dòng `done N/3660` cuối cùng bạn ấy báo, và dòng tổng của train tăng lên. **Không sửa tay** file `results.jsonl`.
+Kiểm tra: dòng `tuna17-locked-train-w2-p2` có số mạch khớp với dòng `done N/2641` cuối cùng bạn ấy báo, và dòng tổng của train tăng lên. **Không sửa tay** file `results.jsonl`.
 
 Giải nén xong là đủ. Trong vòng 5 phút bộ chạy nền sẽ thấy, và nếu phần 2 đã kín thì nó tự dừng `p2r` rồi chấm. Theo dõi:
 
 ```powershell
-Get-Content $env:TEMP\claude\D--Repositories-HVTC\*\scratchpad\watchdog.log -Tail 5
+Get-Content runs\ops.log -Tail 5
 ```
 
 Dòng `evaluation done` nghĩa là đã có kết quả chính thức: đọc `runs\eval_chip_trained.log` theo mục 5.
@@ -92,6 +109,15 @@ Dòng `evaluation done` nghĩa là đã có kết quả chính thức: đọc `r
 **Hai lần đo chồng lên nhau không sao.** Nếu một giao dịch có đủ 3 mạch ở cả hai lần chạy, phép chấm lấy bản của lần chạy đứng trước (phần 1 → p2 → p2r). Mỗi bản dùng mạch hiệu chuẩn của chính lần chạy đó, nên bản nào cũng đúng; chỉ cần chọn một bản cố định để không đếm hai lần. Một giao dịch ở chỗ hai bên gặp nhau có thể bị chia, ví dụ p2 có mạch X còn p2r có Y và Z. Giao dịch đó chưa được tính là đủ, và `p2r` sẽ tiếp tục đến khi đo đủ cả 3 mạch của nó.
 
 ## 4. Làm tay, khi bộ chạy nền không còn (máy khởi động lại) hoặc cần thêm tài khoản
+
+**Chạy lại bộ chạy nền sau khi khởi động lại máy** (PowerShell, ở thư mục repo). Nó tiếp tục đúng chỗ dừng, vì mọi trạng thái nằm trong các file kết quả:
+```powershell
+foreach ($f in 'keep_p2r.sh','finish_chip.sh') { Start-Process -WindowStyle Hidden -FilePath "C:\Program Files\Git\usr\bin\bash.exe" -ArgumentList '-l',"D:/Repositories/HVTC/scripts/ops/$f" }
+Get-Content runs\ops.log -Tail 3
+```
+Kiểm tra đang chạy: `Get-CimInstance Win32_Process | ? { $_.CommandLine -like '*scripts/ops/*' }` phải ra 2 dòng. Đừng chạy lệnh trên hai lần (sẽ có hai bản).
+
+Làm hoàn toàn bằng tay (không dùng bộ chạy nền):
 
 - **Máy chính** (cùng tài khoản đã chạy `p2r`): xóa file `STOP` rồi chạy lại đúng lệnh, nó tiếp tục từ chỗ dừng:
   ```powershell
@@ -111,7 +137,7 @@ Dòng `evaluation done` nghĩa là đã có kết quả chính thức: đọc `r
 - **Không gửi token hay mật khẩu cho ai.**
 - Chỉ thành viên trong đội chạy.
 
-**Nếu hết quota mà vẫn chưa đủ 2.520:** kế hoạch đã ghi sẵn là "giao dịch thiếu bị bỏ và được đếm". Chấm trên số giao dịch đã đo, và ghi rõ con số đó (ví dụ "2.310/2.520 giao dịch, 330/360 gian lận") trong paper.
+**Nếu chip không đo tiếp được mà vẫn chưa đủ 2.520:** kế hoạch đã ghi sẵn là "giao dịch thiếu bị bỏ và được đếm". Chấm trên số giao dịch đã đo, và ghi rõ con số đó (ví dụ "2.310/2.520 giao dịch, 330/360 gian lận") trong paper.
 
 ## 5. Chấm chính thức: học trên chip, chấm trên chip (valid)
 
