@@ -63,7 +63,7 @@ Trên toàn bộ `valid.csv`, mô phỏng chính xác, cùng dòng train và cù
 | Việc | Trạng thái |
 |---|---|
 | Valid 500 giao dịch trên Tuna-17 | Xong |
-| Train phần 1 (1.317 giao dịch) | Xong; bản tạm học trên chip, chấm trên chip: AP chip 0,765 = lý tưởng 0,765 |
+| Train (2.097/2.520 giao dịch đo được trước khi chip ngừng 19/10) | Học trên chip, chấm trên chip: AP QSVM chip 0,753, ngang cổ điển (logistic, SVM-RBF 0,777; RF 0,733; mọi hiệu chứa 0), lý tưởng 0,723 |
 | Train phần 2 (1.203 giao dịch) | Đang đo từ hai đầu: thành viên (`p2`) và máy chính (`p2r`) |
 | Test 500 giao dịch trên chip | Tạm dừng (45/1.521 mạch), đo tiếp khi còn quota |
 

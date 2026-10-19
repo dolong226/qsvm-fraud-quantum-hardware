@@ -192,29 +192,34 @@ Sau khi clone mới, chạy `venv-quafu\Scripts\python scripts\pack_chip_data.py
 
 ## 7. Cập nhật paper và slide
 
-Số tạm hiện là: **1.317** dòng train; AP chip **0,765**, lý tưởng **0,764**, hiệu **+0,000 [−0,000; +0,007]**; không hiệu chỉnh đọc 0,764; logistic 0,764, SVM-RBF 0,776, RF 0,718. Lấy số chính thức từ `runs\eval_chip_trained.csv` (mục 5), rồi sửa đúng các chỗ sau. Tìm nhanh bằng cách tìm chữ `bản tạm` trong hai file.
+**Paper và slide hiện ghi bản 2.097 giao dịch** (19/10 17:30): phần 1 + bản tạm phần 2 của thành viên (2.005 mạch, thư mục riêng `runs\qi\tuna17-locked-train-w2-p2-tam`) + p2r, đo trước khi mọi chip của Quantum Inspire ngừng. Số đang ghi: train **2.097/2.520** (297/360 gian lận); AP chip **0,753**, lý tưởng **0,723**, hiệu **+0,025 [−0,062; +0,106]**; không hiệu chỉnh đọc 0,752; logistic và SVM-RBF 0,777, RF 0,733; QSVM chip trừ logistic −0,011 [−0,064; +0,030], trừ SVM-RBF −0,011 [−0,064; +0,032], trừ RF +0,008 [−0,062; +0,064]. Nguồn: `runs\eval_chip_trained_interim_p2tam.csv`, `runs\eval_chip_trained_interim_p2tam_raw.csv`.
+
+**Nếu chip không hoạt động lại trước hạn nộp:** giữ nguyên, đây là kết quả nộp.
+
+**Nếu chip hoạt động lại và có kết quả chính thức** (`runs\eval_chip_trained.csv`, mục 5), sửa đúng các chỗ sau. Tìm nhanh bằng cách tìm `2.097` và `0,753` trong hai file:
 
 **`reports/paper/paper.tex`**
 
 | Chỗ (tìm theo đoạn chữ) | Sửa |
 |---|---|
-| Tóm tắt: "Khi học và chấm hoàn toàn trên số đo Tuna-17 (bản tạm: 1.317 giao dịch train..." | số dòng train, AP chip, AP lý tưởng, hiệu và khoảng tin cậy; bỏ chữ "bản tạm" |
-| Bảng `tab:compare`, dòng "Chip so với mô phỏng" | như trên |
-| Đoạn "Nhận xét" ngay sau bảng đó: "(bản tạm: AP 0,765 so với 0,764 lý tưởng..." | như trên |
-| Bảng `tab:chippred`, dòng "Tuna-17, học và chấm hoàn toàn trên chip" | thay số; bỏ "bản tạm trên 1.317 dòng train phần 1" và "Bản đủ 2.520 dòng: đang đo" |
-| Đoạn "\paragraph{Kết quả tạm (19/10).}" | đổi tên thành "Kết quả"; thay mọi số (kể cả số dòng train và số gian lận, lấy từ dòng `train rows with all three bases` mà script in ra); nếu chưa đủ 2.520 thì ghi rõ con số |
-| Mục Giới hạn: "Kết quả học và chấm hoàn toàn trên chip mới là bản tạm..." | bỏ ý "bản tạm", giữ ý "valid chỉ có 57 gian lận nên khoảng tin cậy rộng" |
-| Kết luận: "(AP 0,765 so với 0,764 lý tưởng, bản tạm)" | thay số, bỏ "bản tạm" |
+| Tóm tắt: "Tuna-17 (2.097 giao dịch train và 500 giao dịch valid đo trên chip), QSVM đạt AP 0,753, ngang..." | số dòng train, AP từng mô hình |
+| Bảng `tab:compare`, dòng "Chip so với mô phỏng": "AP valid 0,753 so với 0,723 lý tưởng (2.097 giao dịch train..." | như trên |
+| Đoạn "Nhận xét" ngay sau bảng đó: "(AP 0,753, ngang mô hình cổ điển..." | như trên |
+| Bảng `tab:chippred`, dòng "Tuna-17, học và chấm hoàn toàn trên chip": "đo được 2.097 dòng train (297 gian lận) trước khi chip ngừng" | thay số; nếu đủ 2.520 thì bỏ "trước khi chip ngừng" |
+| Đoạn "\paragraph{Kết quả (19/10).}" | thay mọi số (số dòng train và số gian lận lấy từ dòng `train rows with all three bases` mà script in ra; các hiệu lấy từ các dòng `QSVM chip - ...`); câu về $C$ chỉ giữ nếu hai bản vẫn chọn $C$ khác nhau (cột `params`); câu "chip ngừng hoạt động" sửa theo thực tế |
+| Mục Giới hạn: "Học và chấm hoàn toàn trên chip dùng 2.097/2.520 dòng train..." | thay số, hoặc bỏ ý này nếu đủ 2.520; giữ ý "valid chỉ có 57 gian lận" |
+| Kết luận: "QSVM ngang các mô hình cổ điển (AP 0,753 so với 0,733--0,777..." | thay số |
+| Mục Tái lập: "Tuna-17: 9.182 mạch dùng được" | tổng mới (xem dòng cuối bảng slide) |
 
 **`reports/slides/slides.tex`**
 
 | Chỗ | Sửa |
 |---|---|
-| Trang "Chạy trên chip thật": "Học và chấm hoàn toàn trên chip (500 valid): AP 0,765..." | thay số, bỏ "(bản tạm)" |
-| Trang so sánh với Arora, dòng "Lên chip" | như trên |
-| Trang kết luận: "không mất chất lượng ... (AP 0,765 so với 0,764)" | thay số |
-| Trang kết luận, dòng "Tiếp theo" | bỏ ý "bản đủ 2.520 giao dịch đang đo" |
-| Các chỗ ghi "5.520 mạch" | đổi thành tổng số mạch đã đo trên Tuna-17 (cộng cột `circuits` của `chip_status.py` cho train, valid, test) |
+| Trang "Chạy trên chip thật": "(2.097 train, 500 valid): AP 0,753, ngang cổ điển (0,733--0,777)" | thay số |
+| Trang so sánh với Arora, dòng "Lên chip": "AP 0,753, lý tưởng 0,723 (2.097 train, 500 valid)" | như trên |
+| Trang kết luận: "ngang cổ điển trong khoảng sai số (AP 0,753 so với 0,733--0,777)" | thay số |
+| Trang kết luận, dòng "Tiếp theo": "đo nốt 423 giao dịch train..." | bỏ ý này nếu đã đủ |
+| Các chỗ ghi "9.182 mạch" (5 chỗ, cả trang bìa) | tổng số dòng của mọi `runs\qi\tuna17-*\results.jsonl` (không tính thư mục `degraded_*`, và không tính `-p2-tam` nếu đã có bản cuối `-p2`, vì hai bản trùng nhau) |
 
 **Khi có kết quả test** (mục 8):
 - **Paper:** thêm một tiểu mục "Tập test" ngay sau tiểu mục "Dự đoán từ số đo chip", gồm một bảng giống bảng kết quả chính (AP trung bình ± độ lệch chuẩn của từng mô hình, khoảng tin cậy hiệu với QSVM, số tiền ở 100 cảnh báo đầu), và dòng mức B nếu có. Ghi rõ "kế hoạch ghi trước, chấm một lần", kèm commit `a9804c9`.

@@ -36,7 +36,7 @@
 \begin{frame}
 \titlepage
 \centering\small
-Tuna-17 (QuTech) \quad·\quad Baihua (BAQIS) \quad·\quad 5.520 mạch trên chip \quad·\quad mọi con số kiểm chứng được
+Tuna-17 (QuTech) \quad·\quad Baihua (BAQIS) \quad·\quad 9.182 mạch trên chip \quad·\quad mọi con số kiểm chứng được
 \end{frame}
 
 % ================================================================ 1. bài toán
@@ -166,10 +166,10 @@ Sau lớp cục bộ, qubit $k$ có vector Bloch $(x_k,y_k,z_k)$. Với chuỗi 
 \column{0.5\textwidth}
 \textbf{Tuna-17} (QuTech, 17 qubit)
 \begin{itemize}
-\item 15 qubit, 4.096 shot/mạch, \hl{5.520 mạch} dùng được
+\item 15 qubit, 4.096 shot/mạch, \hl{9.182 mạch} dùng được
 \item $\expv{Z},\expv{ZZ}$ chip so với lý thuyết: \hl{$r\approx0{,}99$}
 \item \hl{Học từ số đo chip} (1.313 giao dịch): AP trên CV \hl{0,8709}, lý tưởng 0,8706
-\item \hl{Học và chấm hoàn toàn trên chip} (500 valid): AP \hl{0,765}, lý tưởng 0,764 (bản tạm)
+\item \hl{Học và chấm hoàn toàn trên chip} (2.097 train, 500 valid): AP \hl{0,753}, \hl{ngang cổ điển} (0,733--0,777)
 \end{itemize}
 \column{0.5\textwidth}
 \textbf{Baihua} (BAQIS, 156 qubit)
@@ -218,8 +218,8 @@ Baihua & 30 & 0,962 & 0,951 & \hl{0,949} & 0,950 \\
 \midrule
 Features vào mạch & 4 (nén PCA) & \hl{30} (thông tin chủ yếu ở 15 features mạnh) \\
 Số giao dịch & 150 & \hl{2.520 học, 56.957 chấm} \\
-Phần cứng & chip thật & Tuna-17 (\hl{5.520 mạch}), Baihua \hl{30 qubit} \\
-Lên chip & \warn{PR-AUC tụt 0,73 $\to$ 0,62} & \hl{không tụt} khi học và chấm trên chip: AP 0,765 so với 0,764 lý tưởng (500 valid, bản tạm); CV 0,8709 so với 0,8706; Baihua 60 mẫu \\
+Phần cứng & chip thật & Tuna-17 (\hl{9.182 mạch}), Baihua \hl{30 qubit} \\
+Lên chip & \warn{PR-AUC tụt 0,73 $\to$ 0,62} & \hl{không tụt} khi học và chấm trên chip: AP 0,753, lý tưởng 0,723 (2.097 train, 500 valid); CV 0,8709 so với 0,8706; Baihua 60 mẫu \\
 Kiểm chứng số đo chip & không & định lý dạng đóng, từng số đo \\
 Phân tích kinh tế & không & tiền chặn được, USD/giao dịch, hòa vốn \\
 \bottomrule
@@ -425,7 +425,7 @@ Hôm nay \warn{chưa có lợi thế kinh tế}. Đội đo được chính xác
 \textbf{1. Số đo chip thô}
 \begin{itemize}
 \item Mỗi mạch: bảng đếm chuỗi bit + \hl{mã job} của nhà cung cấp (Quantum Inspire, Quafu)
-\item Tuna-17: \hl{5.520 mạch}; Baihua: 185 mạch; 1.045 mạch lúc chip hỏng được giữ riêng, không dùng
+\item Tuna-17: \hl{9.182 mạch}; Baihua: 185 mạch; 1.045 mạch lúc chip hỏng được giữ riêng, không dùng
 \item Ai cũng tính lại được chip so với \hl{định lý dạng đóng}
 \end{itemize}
 \vspace{0.3em}
@@ -459,15 +459,15 @@ Repo GitHub của đội (mã, dữ liệu chip thô, nhật ký quyết định
 
 \begin{frame}{Kết luận}
 \begin{itemize}
-\item \hl{Chạy thật} trên 2 chip lượng tử: \hl{5.520 mạch} 15 qubit (Tuna-17), \hl{30 qubit không SWAP} (Baihua), đủ 30 đặc trưng.
+\item \hl{Chạy thật} trên 2 chip lượng tử: \hl{9.182 mạch} 15 qubit (Tuna-17), \hl{30 qubit không SWAP} (Baihua), đủ 30 đặc trưng.
 \item \hl{Kiểm chứng được}: định lý dạng đóng cho biết chip phải đo ra gì; chip khớp ($r=0{,}986$), phát hiện được cả lúc chip hỏng.
 \item \hl{Kỹ thuật phần cứng}: không vòng lặp trên chip, 1.024 shot (chi phí giảm \hl{2,8 lần}, kiểm trên dữ liệu chip), chọn qubit theo chất lượng.
-\item So với công trình gần nhất 2026: 30 features so với 4, \hl{không mất chất lượng} khi học và chấm hoàn toàn trên chip (AP 0,765 so với 0,764).
+\item So với công trình gần nhất 2026: 30 features so với 4, bước lượng tử chạy hoàn toàn trên chip, kết quả \hl{ngang cổ điển trong khoảng sai số} (AP 0,753 so với 0,733--0,777).
 \item \hl{Mạch tốt nhất} trong các feature map có entanglement chạy được trên chip; gần bằng cổ điển tốt nhất (khác biệt không có ý nghĩa thống kê).
 \item Đo được chính xác điều kiện để lượng tử có lợi thế kinh tế; hôm nay chưa đạt, và đội không tuyên bố ưu thế lượng tử.
 \end{itemize}
 \vspace{0.8em}
-\textbf{Tiếp theo}: bản đủ 2.520 giao dịch train (đang đo bằng hai tài khoản của đội); chấm test một lần, theo kế hoạch đã ghi trước.
+\textbf{Tiếp theo}: đo nốt 423 giao dịch train khi chip hoạt động lại; chấm test một lần, theo kế hoạch đã ghi trước.
 \end{frame}
 
 \end{document}
