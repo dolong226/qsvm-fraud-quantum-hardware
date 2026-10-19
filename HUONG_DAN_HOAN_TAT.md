@@ -238,7 +238,7 @@ cd reports\slides; pdflatex -interaction=nonstopmode slides.tex; pdflatex -inter
 
 ## 8. Chấm test (chỉ một lần, cuối cùng, khi cả đội đồng ý)
 
-**Tình trạng 19/10 17:44:** mức A **đã chấm** (`runs	est\level_a_*.csv`, mục `sec:test` trong paper, trang "Tập test" trong slide); không chạy lại, vì mức A không dùng số đo chip. Mức B chờ chip (test mới đo 14/500), theo `test_plan.amendment_chip_outage`. Khi chip đo đủ test, chạy lệnh mức B bên dưới rồi thêm một dòng vào Bảng `tab:test` và trang "Tập test".
+**Tình trạng 19/10 17:44:** mức A **đã chấm** (`runs\test\level_a_*.csv`, mục `sec:test` trong paper, trang "Tập test" trong slide); không chạy lại, vì mức A không dùng số đo chip. Mức B chờ chip (test mới đo 14/500), theo `test_plan.amendment_chip_outage`. Khi chip đo đủ test, chạy lệnh mức B bên dưới rồi thêm một dòng vào Bảng `tab:test` và trang "Tập test".
 
 Kế hoạch đã ghi trước: `test_plan` trong `runs/locked_design.json`, commit `a9804c9` ngày 19/10 14:17. **Không sửa mô hình, mã hóa hay quy tắc chọn sau kế hoạch này.** Kết quả báo cáo nguyên trạng, kể cả khi QSVM kém hơn.
 
