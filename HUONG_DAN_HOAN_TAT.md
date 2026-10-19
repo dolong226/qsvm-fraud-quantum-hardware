@@ -69,9 +69,11 @@ venv-quafu\Scripts\python scripts\chip_status.py
 
 Nếu X chưa đủ: phần còn thiếu thuộc phía `p2r` (máy chính) và nó đang đo tiếp; không cần làm gì, chỉ chờ.
 
+Cũng trong `chip_status.py`, phần `== redo`: lần **đo lại 50 giao dịch** của một cửa sổ hiệu chuẩn dưới ngưỡng 0,8 (`tuna17-locked-train-w2-redo100`, bổ sung kế hoạch `amendment_drift_window_p2_100`). Máy chính tự đo (153 mạch, khoảng 1 giờ chip). **Đủ khi dòng cuối là `50/50`.** Khi chấm, bản đo lại thay bản cũ của 50 giao dịch đó.
+
 ### Bước 5. Chờ máy chính tự làm phần còn lại
 
-Bộ chạy nền (`scripts/ops/keep_p2r.sh`, `scripts/ops/finish_chip.sh`) kiểm tra 5 phút một lần. Khi X = 2520 nó tự:
+Bộ chạy nền (`scripts/ops/keep_p2r.sh`, `scripts/ops/finish_chip.sh`) kiểm tra 5 phút một lần. Khi X = 2520 **và** `redo` đủ 50/50, nó tự:
 1. dừng `p2r`;
 2. **chấm chính thức** (5–15 phút), ra `runs\eval_chip_trained.csv` và `runs\eval_chip_trained.log`;
 3. đo 500 giao dịch test trên chip (khoảng 5 giờ), rồi đóng gói dữ liệu.
@@ -84,7 +86,7 @@ Get-Content runs\ops.log -Tail 5
 
 Dòng `evaluation done` nghĩa là đã có kết quả chính thức. Kiểm tra bộ chạy nền còn sống: `Get-CimInstance Win32_Process | ? { $_.CommandLine -like '*scripts/ops/*' }` phải ra ít nhất 2 dòng; nếu không có dòng nào (ví dụ máy đã khởi động lại), chạy lại theo mục 4.
 
-**Không muốn chờ bộ chạy nền**, hoặc nó không chạy: khi X = 2520, tự chấm bằng tay:
+**Không muốn chờ bộ chạy nền**, hoặc nó không chạy: khi X = 2520 và `redo` đủ 50/50, tự chấm bằng tay:
 
 ```powershell
 New-Item runs\qi\tuna17-locked-train-w2-p2r\STOP -ItemType File      # vòng lặp nền không bật lại p2r nữa
@@ -93,7 +95,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 venv-quafu\Scripts\python scripts\eval_chip_trained.py --valid-run runs/qi/tuna17-locked-valid500-w2 > runs\eval_chip_trained.log 2>&1
 ```
 
-(Lệnh tự dùng ba lần chạy train: phần 1, `p2`, `p2r`. Nếu chạy tay, khi xong thì xóa `runs\qi\tuna17-locked-test500-w2\STOP` và đo test theo mục 8.2.)
+(Lệnh tự dùng các lần chạy train theo thứ tự: phần 1, `redo100`, `p2`, `p2r`. Nếu chạy tay, khi xong thì xóa `runs\qi\tuna17-locked-test500-w2\STOP` và đo test theo mục 8.2.)
 
 ### Bước 6. Đọc kết quả chính thức
 
