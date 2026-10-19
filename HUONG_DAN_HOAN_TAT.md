@@ -52,7 +52,7 @@ Ba lần chạy đầu cùng một bộ mạch và cùng config. Khi chấm, scr
 
 ## 2. Hôm nay, trước 19h
 
-1. **Máy thành viên:** khi số `done` của bạn ấy cộng số mạch của `p2r` (xem `chip_status.py`) đạt khoảng 3.660, hoặc muộn nhất **17h15**:
+1. **Máy thành viên:** chạy tiếp cả sau 19h nếu tài khoản của bạn ấy còn quota (quota tính theo từng tài khoản). Dừng khi số `done` của bạn ấy cộng số mạch của `p2r` (xem `chip_status.py`) đạt khoảng 3.660, hoặc khi bạn ấy phải tắt máy:
    - bấm `Ctrl+C`;
    - chạy lệnh thu nốt, chờ tự thoát (15–30 phút):
      ```powershell
