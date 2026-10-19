@@ -56,19 +56,18 @@ Trên toàn bộ `valid.csv`, mô phỏng chính xác, cùng dòng train và cù
 
 **Cách đọc:** QSVM gần bằng các mô hình cổ điển tốt nhất (thấp hơn khoảng 0,017), ổn định nhất, và đạt cao nhất trong các feature map lượng tử đã thử **với kernel đo được trên chip (projected)**. ZZ chuẩn với kernel fidelity và góc nhỏ nhỉnh hơn khoảng 0,01, nhưng kernel đó cần một mạch cho mỗi cặp mẫu. Mạch mô phỏng được bằng máy cổ điển.
 
-**Tập test chưa được chấm.** Theo gói Knights, tập test ULB từng được xem ở Stage 6.
+**Tập test chưa được chấm.** Kế hoạch chấm đã ghi trước (`test_plan` trong `runs/locked_design.json`), chấm một lần ở cuối. Tài liệu của gói Knights (từng xem phần test ULB ở Stage 6) không được dự án sử dụng.
 
-## Đang làm
+## Đang làm (19/10)
 
 | Việc | Trạng thái |
 |---|---|
-| Đo train trên Tuna-17 (7.663 mạch) | Đang chạy (3.710 lúc 22:41 18/10, khoảng 250 mạch/giờ), dự kiến xong chiều 19/10 |
-| Đo 500 dòng valid trên Tuna-17 (1.500 mạch) | Tự khởi động khi train xong |
-| ZZ lưới độ rộng mở rộng; brickwork ZZ của trưởng nhóm | Xong (bảng tổng: `runs/summary_v3.md`) |
+| Valid 500 giao dịch trên Tuna-17 | Xong |
+| Train phần 1 (1.317 giao dịch) | Xong; bản tạm học trên chip, chấm trên chip: AP chip 0,765 = lý tưởng 0,765 |
+| Train phần 2 (1.203 giao dịch) | Đang đo từ hai đầu: thành viên (`p2`) và máy chính (`p2r`) |
+| Test 500 giao dịch trên chip | Tạm dừng (45/1.521 mạch), đo tiếp khi còn quota |
 
-**Tiếp theo:**
-1. Chạy `scripts/eval_chip_trained.py`: mô hình học và chấm hoàn toàn trên số đo chip. Tiêu chí đã ghi trước trong `runs/locked_design.json`.
-3. Chấm test một lần, khi cả đội đồng ý.
+**Tiếp theo:** nhận kết quả phần 2, chấm chính thức, cập nhật paper và slide, rồi chấm test khi đội chốt. Hướng dẫn đầy đủ, kể cả cách đọc dữ liệu chip: `HUONG_DAN_HOAN_TAT.md`. Xem nhanh tình trạng: `venv-quafu\Scripts\python scripts\chip_status.py`.
 
 Chi tiết từng bước: `HUONG_DAN_CHAY.md`.
 

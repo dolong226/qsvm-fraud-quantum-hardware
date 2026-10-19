@@ -1,0 +1,275 @@
+# Hướng dẫn hoàn tất: đo nốt, chấm kết quả cuối, chấm test
+
+Tài liệu này dành cho cả đội, để làm tiếp mà không cần hỏi lại. Viết ngày 19/10/2026.
+
+Thứ tự ưu tiên:
+1. **Đủ train trên chip.** Là kết quả chính "học trên chip, chấm trên chip".
+2. **Chấm chính thức trên valid.**
+3. **Cập nhật paper, slide, đẩy dữ liệu lên git.**
+4. **Chấm test**, làm cuối cùng, khi đội chốt không thay đổi gì nữa.
+
+Mọi lệnh dưới đây chạy trong PowerShell, đứng ở thư mục gốc của repo. Có hai môi trường Python:
+- `venv-qi` cho việc **đo trên chip** (Quantum Inspire);
+- `venv-quafu` cho việc **chấm** (chỉ cần CPU, không cần chip hay quota).
+
+## 0. Xem tình trạng dữ liệu (làm bất cứ lúc nào)
+
+```powershell
+venv-quafu\Scripts\python scripts\chip_status.py
+```
+
+Ví dụ kết quả:
+
+```
+== train
+                       run  circuits rows_full  batches_waiting
+    tuna17-locked-train-w2 4006/4006 1317/1317                0
+ tuna17-locked-train-w2-p2    0/3660    0/1203                0
+tuna17-locked-train-w2-p2r   85/3660   27/1203                5
+rows with all three bases, all runs together: 1344/2520 (fraud 191/360)
+```
+
+| Cột | Ý nghĩa |
+|---|---|
+| `circuits` | số mạch đã có kết quả / số mạch của lần chạy (3 mạch X, Y, Z cho mỗi giao dịch, cộng mạch hiệu chuẩn và mạch kiểm tra thứ tự bit) |
+| `rows_full` | số giao dịch **đủ cả 3 mạch**. Chỉ những giao dịch này được dùng khi chấm |
+| `batches_waiting` | số lô đã gửi nhưng chưa thu về (file `jobs\*.qpy`). Chỉ **tài khoản đã gửi** mới thu được, bằng cách chạy lại đúng lệnh đo trên đúng máy đó |
+| dòng cuối | gộp mọi lần chạy của phần đó, đã bỏ giao dịch trùng: **đây là con số quan trọng** |
+
+Các phần cần đủ: **train 2.520 giao dịch** (360 gian lận), **valid 500** (đã đủ), **test 500** (75 gian lận).
+
+## 1. Các lần chạy trên chip
+
+| Thư mục `runs\qi\...` | Nội dung | Tài khoản | Tình trạng lúc 14:45 ngày 19/10 |
+|---|---|---|---|
+| `tuna17-locked-train-w2` | train phần 1, 1.317 giao dịch | máy chính | **xong** |
+| `tuna17-locked-train-w2-p2` | train phần 2, 1.203 giao dịch, đo từ đầu | thành viên đo song song | đang chạy trên máy bạn ấy |
+| `tuna17-locked-train-w2-p2r` | cùng phần 2, đo **từ cuối lên** (`--reverse`) | máy chính | đang chạy |
+| `tuna17-locked-valid500-w2` | 500 giao dịch valid | máy chính | **xong** |
+| `tuna17-locked-test500-w2` | 500 giao dịch test (chỉ đo, chưa chấm) | máy chính | **tạm dừng** (có file `STOP`) để dồn hàng đợi cho phần 2 |
+
+Ba lần chạy đầu cùng một bộ mạch và cùng config. Khi chấm, script ghép chúng lại: mỗi lần chạy dùng mạch hiệu chuẩn của chính nó, và giao dịch đo trùng chỉ lấy một bản (theo thứ tự phần 1 → p2 → p2r).
+
+## 2. Hôm nay, trước 19h
+
+1. **Máy thành viên:** khi số `done` của bạn ấy cộng số mạch của `p2r` (xem `chip_status.py`) đạt khoảng 3.660, hoặc muộn nhất **17h15**:
+   - bấm `Ctrl+C`;
+   - chạy lệnh thu nốt, chờ tự thoát (15–30 phút):
+     ```powershell
+     venv-qi\Scripts\python scripts\qi_run.py --run tuna17-locked-train-w2-p2 --bit-order --readout-cal 50 --poll 30 --submit-for 0
+     ```
+   - nén và gửi `results.jsonl`, theo Bước 5 trong `runs\qi\tuna17-locked-train-w2-p2\README.md`.
+2. **Máy chính:** `p2r` tự chạy, có watchdog tự khởi động lại. Không cần làm gì.
+3. **Trước 19h trên máy chính** (khi quota sắp hết): dừng gửi lô mới và thu các lô đang chờ, để không lô nào bị bỏ dở:
+   ```powershell
+   New-Item runs\qi\tuna17-locked-train-w2-p2r\STOP -ItemType File
+   Get-CimInstance Win32_Process -Filter "Name='python.exe'" | ? { $_.CommandLine -like '*tuna17-locked-train-w2-p2r*' } | % { Stop-Process -Id $_.ProcessId }
+   venv-qi\Scripts\python scripts\qi_run.py --run tuna17-locked-train-w2-p2r --reverse --bit-order --readout-cal 50 --poll 30 --submit-for 0
+   ```
+   Làm việc này **khoảng 18h30**, để lệnh thu nốt kịp xong trước 19h.
+
+## 3. Nhận file của thành viên
+
+```powershell
+Expand-Archive ket-qua-p2.zip -DestinationPath runs\qi\tuna17-locked-train-w2-p2 -Force
+venv-quafu\Scripts\python scripts\chip_status.py
+```
+
+Kiểm tra: dòng `tuna17-locked-train-w2-p2` có số mạch khớp với dòng `done N/3660` cuối cùng bạn ấy báo, và dòng tổng của train tăng lên. **Không sửa tay** file `results.jsonl`.
+
+## 4. Nếu train phần 2 chưa đủ và còn quota (hôm nay hoặc khi được gia hạn)
+
+- **Máy chính** (cùng tài khoản đã chạy `p2r`): xóa file `STOP` rồi chạy lại đúng lệnh, nó tiếp tục từ chỗ dừng:
+  ```powershell
+  Remove-Item runs\qi\tuna17-locked-train-w2-p2r\STOP
+  venv-qi\Scripts\python scripts\qi_run.py --run tuna17-locked-train-w2-p2r --reverse --bit-order --readout-cal 50 --poll 30
+  ```
+- **Thành viên khác trong đội, tài khoản của chính họ:** dùng một thư mục chạy **mới**, vì lô của tài khoản này không thu được bằng tài khoản khác:
+  ```powershell
+  New-Item runs\qi\tuna17-locked-train-w2-p3 -ItemType Directory
+  Copy-Item runs\qi\tuna17-locked-train-w2-p2\config.json, runs\qi\tuna17-locked-train-w2-p2\samples.csv runs\qi\tuna17-locked-train-w2-p3\
+  venv-qi\Scripts\python scripts\qi_run.py --run tuna17-locked-train-w2-p3 --bit-order --readout-cal 50 --poll 30
+  ```
+  Khi chấm, thêm `runs/qi/tuna17-locked-train-w2-p3` vào cuối `--train-run` (xem mục 5). Giao dịch trùng không sao.
+
+**Quy tắc tài khoản:**
+- Mỗi người tự đăng nhập (`venv-qi\Scripts\qi login`) bằng tài khoản của mình.
+- **Không gửi token hay mật khẩu cho ai.**
+- Chỉ thành viên trong đội chạy.
+
+**Nếu hết quota mà vẫn chưa đủ 2.520:** kế hoạch đã ghi sẵn là "giao dịch thiếu bị bỏ và được đếm". Chấm trên số giao dịch đã đo, và ghi rõ con số đó (ví dụ "2.310/2.520 giao dịch, 330/360 gian lận") trong paper.
+
+## 5. Chấm chính thức: học trên chip, chấm trên chip (valid)
+
+```powershell
+venv-quafu\Scripts\python scripts\eval_chip_trained.py --valid-run runs/qi/tuna17-locked-valid500-w2
+```
+
+Mặc định script đọc cả ba lần chạy train (phần 1, p2, p2r), mất khoảng 5–15 phút. Nếu có thêm `p3`:
+
+```powershell
+venv-quafu\Scripts\python scripts\eval_chip_trained.py --valid-run runs/qi/tuna17-locked-valid500-w2 --train-run runs/qi/tuna17-locked-train-w2 runs/qi/tuna17-locked-train-w2-p2 runs/qi/tuna17-locked-train-w2-p2r runs/qi/tuna17-locked-train-w2-p3
+```
+
+Kết quả in ra màn hình và lưu ở `runs\eval_chip_trained.csv`. Bản tạm ngày 19/10 (1.313 giao dịch train) ra như sau:
+
+```
+        model               params  label       ap  roc_auc  caught@50  caught@100  caught@200    ap_lo    ap_hi
+    QSVM chip gamma_rel=0.25 C=0.1 result 0.764825 0.957586       43.0        43.0        44.0 0.660409 0.867549
+   QSVM ideal gamma_rel=0.25 C=0.1 result 0.764568 0.953408       43.0        43.0        44.0 0.660328 0.867426
+...
+QSVM chip - ideal, weighted AP: +0.000 [-0.000, +0.001] (paired bootstrap, 2,000)
+```
+
+| Cột / dòng | Đọc thế nào |
+|---|---|
+| `QSVM chip` | QSVM học trên đặc trưng đo từ chip, chấm valid cũng đo từ chip |
+| `QSVM ideal` | đúng quy trình đó trên đặc trưng mô phỏng không nhiễu của cùng các giao dịch: mốc so sánh |
+| `random_forest`, `logistic`, `svm_rbf` | mô hình cổ điển học trên cùng các giao dịch train |
+| `params` | tham số chọn bằng quy tắc 1-SE trên các fold theo thời gian |
+| `ap` | average precision có trọng số trên valid: **chỉ số chính** |
+| `roc_auc` | phụ |
+| `caught@N` | số vụ gian lận (trên 57) nằm trong N giao dịch có điểm cao nhất |
+| `ap_lo`, `ap_hi` | khoảng tin cậy 95% của AP. Rộng vì valid chỉ có 57 gian lận |
+| dòng cuối | chênh lệch AP giữa chip và lý tưởng, kèm khoảng tin cậy |
+
+**Tiêu chí đạt** (ghi trước trong `runs/locked_design.json`): AP chip ≥ AP lý tưởng − 0,02, **hoặc** khoảng tin cậy của hiệu số chứa 0. So sánh giữa các mô hình chỉ có ý nghĩa khi khoảng tin cậy không chồng nhau.
+
+Sau khi chấm, ghi một dòng vào `NHAT_KY.md`. Lấy giờ thật bằng lệnh `Get-Date -Format "dd/MM HH:mm"`, không ước lượng.
+
+## 6. Lưu dữ liệu chip lên git
+
+File `results.jsonl` quá lớn nên git chỉ giữ bản nén `.gz`:
+
+```powershell
+venv-quafu\Scripts\python scripts\pack_chip_data.py
+git add runs NHAT_KY.md
+git commit -m "Chip data and final chip-trained result"
+git push hw hw-main:main
+```
+
+Sau khi clone mới, chạy `venv-quafu\Scripts\python scripts\pack_chip_data.py --unpack` để giải nén lại.
+
+## 7. Cập nhật paper và slide
+
+| Nơi | Sửa gì |
+|---|---|
+| `reports/paper/paper.tex`, bảng `tab:chippred` (mục 6.6) | thêm dòng "Tuna-17, học và chấm trên chip (N giao dịch train, 500 valid)" với AP chip, AP lý tưởng, hiệu số và khoảng tin cậy |
+| phần tóm tắt và kết luận của paper | thay số tạm bằng số chính thức |
+| `reports/slides/slides.tex`, trang "Chạy trên chip thật" | như trên |
+
+Biên dịch (chạy 2 lần để cập nhật tham chiếu):
+
+```powershell
+cd reports\paper; pdflatex -interaction=nonstopmode paper.tex; pdflatex -interaction=nonstopmode paper.tex; cd ..\..
+cd reports\slides; pdflatex -interaction=nonstopmode slides.tex; pdflatex -interaction=nonstopmode slides.tex; cd ..\..
+```
+
+Đóng file PDF đang mở trước khi biên dịch, nếu không sẽ báo lỗi ghi file.
+
+## 8. Chấm test (chỉ một lần, cuối cùng, khi cả đội đồng ý)
+
+Kế hoạch đã ghi trước: `test_plan` trong `runs/locked_design.json`, commit `a9804c9` ngày 19/10 14:17. **Không sửa mô hình, mã hóa hay quy tắc chọn sau kế hoạch này.** Kết quả báo cáo nguyên trạng, kể cả khi QSVM kém hơn.
+
+### 8.1. Mức A: mô phỏng trên toàn bộ test.csv (không cần chip)
+
+```powershell
+venv-quafu\Scripts\python scripts\eval_test.py --jobs 3
+```
+
+Mất khoảng 30 phút. Script tự từ chối chạy lần hai; muốn chạy lại phải ghi lý do bằng `--rerun "lý do"`, và lý do được lưu vào `runs\test\RERUNS.md`.
+
+| File | Nội dung |
+|---|---|
+| `runs\test\level_a_s0-9.csv` | mỗi dòng là một seed × một mô hình: `ap`, `auc`, và các chỉ số ở N = 50 và 100 cảnh báo (`precision@N`, `recall@N`, `f1@N`, `false_alarm_rate@N`, `tp/fp/fn/tn@N`) |
+| `runs\test\level_a_money.csv` | `caught_count@N`, `caught_amount@N` (số tiền gian lận trong N cảnh báo đầu), `share@N` (phần trăm trên tổng tiền gian lận) |
+| `runs\test\level_a_ci.csv` | hiệu AP (mô hình − QSVM) và khoảng tin cậy 95%. Nếu khoảng chứa 0 thì không phân biệt được hai mô hình |
+
+Màn hình in sẵn bảng trung bình theo seed. Trong paper, báo trung bình ± độ lệch chuẩn của AP, giống bảng valid.
+
+### 8.2. Mức B: học trên chip, chấm 500 giao dịch test đo trên chip
+
+**Cần:** train đã chốt (mục 4–5), và đủ 500/500 giao dịch test trong `chip_status.py`.
+
+Đo nốt test:
+- **Máy chính:** xóa file `STOP`, chạy lại; watchdog sẽ không tự chạy lại sau khi tắt máy:
+  ```powershell
+  Remove-Item runs\qi\tuna17-locked-test500-w2\STOP
+  venv-qi\Scripts\python scripts\qi_run.py --run tuna17-locked-test500-w2 --samples runs/samples/test500_v1.csv --bit-order --readout-cal 50 --poll 30
+  ```
+- **Tài khoản thành viên khác:** dùng thư mục mới, đo từ cuối lên:
+  ```powershell
+  New-Item runs\qi\tuna17-locked-test500-w2-b -ItemType Directory
+  Copy-Item runs\qi\tuna17-locked-test500-w2\config.json, runs\qi\tuna17-locked-test500-w2\samples.csv runs\qi\tuna17-locked-test500-w2-b\
+  venv-qi\Scripts\python scripts\qi_run.py --run tuna17-locked-test500-w2-b --reverse --bit-order --readout-cal 50 --poll 30
+  ```
+
+Một tài khoản mất khoảng 5 giờ cho 1.521 mạch; hai tài khoản chạy hai đầu mất khoảng 2,5 giờ.
+
+Chấm:
+
+```powershell
+venv-quafu\Scripts\python scripts\eval_chip_trained.py --part test --valid-run runs/qi/tuna17-locked-test500-w2 runs/qi/tuna17-locked-test500-w2-b --out runs/test/chip_trained_test.csv
+```
+
+Bỏ `runs/qi/tuna17-locked-test500-w2-b` nếu không có thư mục đó. Đọc kết quả như mục 5, với các thay đổi:
+- `caught@N` tính trên 75 vụ gian lận;
+- trọng số của giao dịch bình thường là 56.887/425;
+- tiêu chí đạt giống valid.
+
+Nếu không đo đủ 500 giao dịch test, **không chấm mức B**. Chỉ báo mức A, kèm ghi chú "mức B chưa hoàn tất: đo được X/500 giao dịch".
+
+## 9. Cách đọc dữ liệu chip
+
+Mỗi thư mục `runs\qi\<lần chạy>\` có:
+
+| File | Nội dung |
+|---|---|
+| `config.json` | chip, chuỗi qubit vật lý (`chain`: qubit logic k nằm trên qubit vật lý `chain[k]`), mã hóa, số shot (4.096) |
+| `samples.csv` | mỗi giao dịch: `record_id`, `part`, `Class` (1 = gian lận), `weight`, và 30 góc quay `theta_0..theta_29` đã mã hóa |
+| `results.jsonl` | mỗi dòng là một mạch đã chạy xong (định dạng bên dưới) |
+| `results.jsonl.gz` | bản nén để lưu trong git |
+| `jobs\*.qpy` | lô đã gửi, chưa thu về |
+| `expectations.csv` | ghi mỗi khi lệnh đo kết thúc, kể cả khi dừng giữa chừng: giá trị kỳ vọng thô (chưa hiệu chỉnh lỗi đọc) `X_k`, `Y_k`, `Z_k` của các giao dịch đã đủ 3 mạch. Script chấm không dùng file này mà đọc thẳng `results.jsonl` |
+| `run.log` | nhật ký của lệnh đo |
+
+Một dòng `results.jsonl`:
+
+```json
+{"key": "101510|X", "record_id": "101510", "basis": "X", "ok": true,
+ "counts": {"000000000000000": 331, "000000000000001": 2048, ...}, "batch_job_id": 873047, ...}
+```
+
+| Trường | Ý nghĩa |
+|---|---|
+| `key` | `record_id|basis`; mạch hiệu chuẩn có dạng `cal0_50|Z` (mọi qubit ở 0) và `cal1_50|Z` (mọi qubit ở 1); `bit_order|Z` là mạch kiểm tra thứ tự bit |
+| `basis` | trục đo: X, Y hoặc Z; đo X/Y bằng cách xoay trước khi đo |
+| `counts` | số lần (trên 4.096 shot) ra mỗi chuỗi bit. **Ký tự thứ k tính từ phải sang là qubit logic k** |
+| `batch_job_id` | mã lô trên Quantum Inspire. Tra được trên trang web bằng tài khoản đã chạy, nên mọi con số đều kiểm chứng được |
+
+Từ `counts` ra đặc trưng (`chip_features` trong `scripts/eval_hw_valid.py`):
+- **Một qubit:** ⟨P_k⟩ = P(bit k = 0) − P(bit k = 1).
+- **Cặp qubit kề nhau:** ⟨P_k P_k+1⟩ = P(00) − P(01) − P(10) + P(11).
+- Mỗi trục có 15 giá trị một qubit và 14 giá trị cặp, nhân 3 trục ra **87 đặc trưng** cho mỗi giao dịch.
+- **Hiệu chỉnh lỗi đọc:** từ các mạch `cal0`/`cal1`, script dựng ma trận lỗi đọc 2×2 cho từng qubit (4×4 cho cặp) rồi nhân nghịch đảo. Thêm `--raw` vào `eval_chip_trained.py` để xem kết quả không hiệu chỉnh.
+
+Đọc nhanh bằng Python:
+
+```python
+import json, pandas as pd
+rows = [json.loads(l) for l in open(r"runs\qi\tuna17-locked-valid500-w2\results.jsonl", encoding="utf-8")]
+r = next(x for x in rows if x["basis"] == "Z" and not x["key"].startswith(("cal", "bit")))
+shots = sum(r["counts"].values())
+z0 = sum(c * (1 if b[-1] == "0" else -1) for b, c in r["counts"].items()) / shots   # <Z> của qubit logic 0
+print(r["key"], shots, round(z0, 3))
+```
+
+## 10. Khi có sự cố
+
+| Tình huống | Cách xử lý |
+|---|---|
+| Lệnh đo bị dừng (mất mạng, tắt máy) | chạy lại đúng lệnh trên đúng máy; script đọc lại kết quả và lô đang chờ, không gửi trùng |
+| Log toàn `ApiException: (429)` | bình thường: hàng đợi của tài khoản đã đủ 5 lô, script tự thử lại |
+| Tài khoản chạy chậm bất thường | có thể có lô rỗng bị kẹt; từ ngày 19/10, `qi_run.py` tự dọn lô rỗng kẹt quá 10 phút khi khởi động |
+| `chip_status.py` báo `batches_waiting` > 0 sau khi đã dừng | chạy lệnh đo với `--submit-for 0` trên **đúng máy và tài khoản đó** để thu về |
+| Biên dịch LaTeX lỗi "permission denied" | đóng file PDF đang mở rồi biên dịch lại |

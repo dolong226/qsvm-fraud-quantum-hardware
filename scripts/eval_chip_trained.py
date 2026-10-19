@@ -44,6 +44,23 @@ def chip_rows(run_dir, part_df, n, corrected):
     return x, rows, set(samples["record_id"].astype(str))
 
 
+def merged_rows(runs, part_df, n, corrected):
+    """chip_rows over several runs of the same circuits; a row measured in several runs is taken from the first."""
+    parts, planned = [], set()
+    for r in runs:
+        if not (ROOT / r / "results.jsonl").exists():
+            print(f"{r}: no results yet, skipped")
+            continue
+        x, rows, ids = chip_rows(ROOT / r, part_df, n, corrected)
+        planned |= ids
+        print(f"{r}: {len(rows)} rows with all three bases")
+        parts.append((x, rows))
+    x = np.vstack([x for x, _ in parts])
+    rows = pd.concat([rows for _, rows in parts], ignore_index=True)
+    first = ~rows["record_id"].duplicated().to_numpy()
+    return x[first], rows[first].reset_index(drop=True), planned
+
+
 def qsvm(xt, yt, times, xv, rule, bags, seed=0):
     folds = forward_folds(times)
     pick = fit_and_score(xt, yt, _cv_w(yt), xt[:10], yt[:10], np.ones(10), folds=folds, rule=rule)
@@ -59,7 +76,8 @@ def main():
                    help="one or more runs of the same circuits (e.g. measured in parallel by two team accounts, p2r "
                         "being part 2 measured from the other end); each run keeps its own readout calibration; a "
                         "row measured in several runs is taken from the first")
-    p.add_argument("--valid-run", type=Path, help="chip run of the rows that are scored")
+    p.add_argument("--valid-run", type=Path, nargs="+",
+                   help="chip run(s) of the rows that are scored (several runs: as --train-run)")
     p.add_argument("--part", choices=["valid", "test"], default="valid",
                    help="part the scored rows come from; test only with its chip run (runs/locked_design.json, test_plan)")
     p.add_argument("--bags", type=int, default=25)
@@ -76,31 +94,19 @@ def main():
     enc = cfgs[0]["encoding"]
     if args.part == "test" and not args.valid_run:
         raise SystemExit("--part test needs the chip run of the test sample (--valid-run)")
-    if args.valid_run:
-        vc = json.loads((ROOT / args.valid_run / "config.json").read_text(encoding="utf-8"))
+    for r in args.valid_run or []:
+        vc = json.loads((ROOT / r / "config.json").read_text(encoding="utf-8"))
         if (vc["chain"], vc["encoding"]) != (cfgs[0]["chain"], cfgs[0]["encoding"]):
-            raise ValueError("scored run differs from the train runs in chain or encoding")
+            raise ValueError(f"{r} differs from the train runs in chain or encoding")
     train_full, valid_full = read_part("time_split", "train"), read_part("time_split", args.part)   # with record_id
 
-    parts, planned = [], set()
-    for r in args.train_run:
-        if not (ROOT / r / "results.jsonl").exists():
-            print(f"{r}: no results yet, skipped")
-            continue
-        x, rows, ids = chip_rows(ROOT / r, train_full, n, corrected=not args.raw)
-        planned |= ids
-        print(f"{r}: {len(rows)} rows with all three bases")
-        parts.append((x, rows))
-    xt_chip = np.vstack([x for x, _ in parts])
-    tr = pd.concat([rows for _, rows in parts], ignore_index=True)
-    first = ~tr["record_id"].duplicated().to_numpy()
-    xt_chip, tr = xt_chip[first], tr[first].reset_index(drop=True)
+    xt_chip, tr, planned = merged_rows(args.train_run, train_full, n, corrected=not args.raw)
     yt, times = tr["Class"].to_numpy(), tr["Time"].to_numpy()
     xt_ideal = analytic_one_layer(angles(tr, enc), sp)
     print(f"train rows with all three bases on the chip: {len(tr)} of {len(planned)} ({int(yt.sum())} fraud)")
 
     if args.valid_run:
-        xv_chip, va, vplanned = chip_rows(ROOT / args.valid_run, valid_full, n, corrected=not args.raw)
+        xv_chip, va, vplanned = merged_rows(args.valid_run, valid_full, n, corrected=not args.raw)
         label = "result"
         print(f"{args.part} rows on the chip: {len(va)} of {len(vplanned)} ({int(va['Class'].sum())} fraud)")
     else:
