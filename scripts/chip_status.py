@@ -4,10 +4,13 @@ A row counts only when its X, Y and Z circuits all came back; the evaluation dro
 same rows (several accounts, both ends) are combined as eval_chip_trained.py does.
 
   venv-quafu/Scripts/python scripts/chip_status.py
+  venv-quafu/Scripts/python scripts/chip_status.py --missing train   # prints rows still missing; exit 0 if none
 """
 
+import argparse
 import json
 import math
+import sys
 
 import pandas as pd
 
@@ -28,7 +31,10 @@ def run_status(run):
     keys = set()
     if (d / "results.jsonl").exists():
         for line in (d / "results.jsonl").read_text(encoding="utf-8").splitlines():
-            r = json.loads(line)
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:   # a line still being written (or copied in)
+                continue
             if r["ok"]:
                 keys.add(r["key"])
     full = {str(i) for i in samples["record_id"] if all(f"{i}|{b}" in keys for b in "XYZ")}
@@ -38,7 +44,24 @@ def run_status(run):
             "batches_waiting": pending}, full
 
 
+def missing(part):
+    runs, wanted_file = GROUPS[part]
+    wanted = set(pd.read_csv(wanted_file)["record_id"].astype(str))
+    have = set()
+    for run in runs:
+        if (QI / run).exists():
+            have |= run_status(run)[1]
+    return len(wanted - have)
+
+
 def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--missing", choices=list(GROUPS), help="only print how many rows of this part are still missing")
+    args = p.parse_args()
+    if args.missing:
+        m = missing(args.missing)
+        print(m)
+        sys.exit(0 if m == 0 else 1)
     for part, (runs, wanted_file) in GROUPS.items():
         wanted = pd.read_csv(wanted_file)
         wanted = wanted.assign(record_id=wanted["record_id"].astype(str))

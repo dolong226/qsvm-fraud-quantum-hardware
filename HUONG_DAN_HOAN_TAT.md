@@ -46,29 +46,33 @@ Các phần cần đủ: **train 2.520 giao dịch** (360 gian lận), **valid 5
 | `tuna17-locked-train-w2-p2` | train phần 2, 1.203 giao dịch, đo từ đầu | thành viên đo song song | đang chạy trên máy bạn ấy |
 | `tuna17-locked-train-w2-p2r` | cùng phần 2, đo **từ cuối lên** (`--reverse`) | máy chính | đang chạy |
 | `tuna17-locked-valid500-w2` | 500 giao dịch valid | máy chính | **xong** |
-| `tuna17-locked-test500-w2` | 500 giao dịch test (chỉ đo, chưa chấm) | máy chính | **tạm dừng** (có file `STOP`) để dồn hàng đợi cho phần 2 |
+| `tuna17-locked-test500-w2` | 500 giao dịch test (chỉ đo, chưa chấm) | máy chính | **tạm dừng** (có file `STOP`); bộ chạy nền tự đo tiếp khi train đủ (mục 2) |
 
 Ba lần chạy đầu cùng một bộ mạch và cùng config. Khi chấm, script ghép chúng lại: mỗi lần chạy dùng mạch hiệu chuẩn của chính nó, và giao dịch đo trùng chỉ lấy một bản (theo thứ tự phần 1 → p2 → p2r).
 
-## 2. Hôm nay, trước 19h
+## 2. Tự động trên máy chính (từ 19/10 15:33)
 
-1. **Máy thành viên:** chạy tiếp cả sau 19h nếu tài khoản của bạn ấy còn quota (quota tính theo từng tài khoản). Dừng khi số `done` của bạn ấy cộng số mạch của `p2r` (xem `chip_status.py`) đạt khoảng 3.660, hoặc khi bạn ấy phải tắt máy:
-   - bấm `Ctrl+C`;
-   - chạy lệnh thu nốt, chờ tự thoát (15–30 phút):
-     ```powershell
-     venv-qi\Scripts\python scripts\qi_run.py --run tuna17-locked-train-w2-p2 --bit-order --readout-cal 50 --poll 30 --submit-for 0
-     ```
-   - nén và gửi `results.jsonl`, theo Bước 5 trong `runs\qi\tuna17-locked-train-w2-p2\README.md`.
-2. **Máy chính:** `p2r` tự chạy, có watchdog tự khởi động lại. Không cần làm gì.
-3. **Trước 19h trên máy chính** (khi quota sắp hết): dừng gửi lô mới và thu các lô đang chờ, để không lô nào bị bỏ dở:
-   ```powershell
-   New-Item runs\qi\tuna17-locked-train-w2-p2r\STOP -ItemType File
-   Get-CimInstance Win32_Process -Filter "Name='python.exe'" | ? { $_.CommandLine -like '*tuna17-locked-train-w2-p2r*' } | % { Stop-Process -Id $_.ProcessId }
-   venv-qi\Scripts\python scripts\qi_run.py --run tuna17-locked-train-w2-p2r --reverse --bit-order --readout-cal 50 --poll 30 --submit-for 0
-   ```
-   Làm việc này **khoảng 18h30**, để lệnh thu nốt kịp xong trước 19h.
+Máy chính có một bộ chạy nền tự hoàn tất (`finisher.sh` trong thư mục tạm của phiên, nhật ký ở `watchdog.log`). Bộ này **không cần ai trông**:
 
-## 3. Nhận file của thành viên
+1. Đợi đến khi **mọi giao dịch train** có đủ 3 mạch trong ít nhất một lần chạy. Nó kiểm tra 5 phút một lần bằng `chip_status.py --missing train`.
+2. Khi đủ:
+   - dừng `p2r` đúng cách (đặt file `STOP`, thu hết lô đang chờ);
+   - **tự chạy phép chấm chính thức** trên valid, ra `runs\eval_chip_trained.csv` và `runs\eval_chip_trained.log`.
+3. Sau đó **đo nốt 500 giao dịch test** trên chip (chỉ đo, không chấm), rồi đóng gói dữ liệu chip.
+
+Trong lúc chờ, `p2r` cứ đo tiếp từ cuối lên. Nếu chưa có file của bạn ấy, `p2r` sẽ đo lại cả những giao dịch bạn ấy đã đo. Việc này chỉ tốn thời gian chip, không làm sai kết quả.
+
+**Không tắt máy chính, không cho máy ngủ.** Nếu máy khởi động lại, bộ chạy nền mất; khi đó làm tay theo mục 4–8.
+
+**Máy thành viên:**
+- Chạy tiếp được bao lâu thì chạy, dừng lúc nào cũng được: bấm `Ctrl+C`, chạy lệnh thu nốt, chờ tự thoát (15–30 phút):
+  ```powershell
+  venv-qi\Scripts\python scripts\qi_run.py --run tuna17-locked-train-w2-p2 --bit-order --readout-cal 50 --poll 30 --submit-for 0
+  ```
+- Sau đó nén và gửi `results.jsonl`, theo Bước 5 trong `runs\qi\tuna17-locked-train-w2-p2\README.md`.
+- **Gửi càng sớm càng tốt**, vì bộ chạy nền chỉ biết phần của bạn ấy sau khi file được giải nén vào máy chính (mục 3).
+
+## 3. Nhận file của thành viên (việc tay duy nhất)
 
 ```powershell
 Expand-Archive ket-qua-p2.zip -DestinationPath runs\qi\tuna17-locked-train-w2-p2 -Force
@@ -77,7 +81,17 @@ venv-quafu\Scripts\python scripts\chip_status.py
 
 Kiểm tra: dòng `tuna17-locked-train-w2-p2` có số mạch khớp với dòng `done N/3660` cuối cùng bạn ấy báo, và dòng tổng của train tăng lên. **Không sửa tay** file `results.jsonl`.
 
-## 4. Nếu train phần 2 chưa đủ và còn quota (hôm nay hoặc khi được gia hạn)
+Giải nén xong là đủ. Trong vòng 5 phút bộ chạy nền sẽ thấy, và nếu phần 2 đã kín thì nó tự dừng `p2r` rồi chấm. Theo dõi:
+
+```powershell
+Get-Content $env:TEMP\claude\D--Repositories-HVTC\*\scratchpad\watchdog.log -Tail 5
+```
+
+Dòng `evaluation done` nghĩa là đã có kết quả chính thức: đọc `runs\eval_chip_trained.log` theo mục 5.
+
+**Hai lần đo chồng lên nhau không sao.** Nếu một giao dịch có đủ 3 mạch ở cả hai lần chạy, phép chấm lấy bản của lần chạy đứng trước (phần 1 → p2 → p2r). Mỗi bản dùng mạch hiệu chuẩn của chính lần chạy đó, nên bản nào cũng đúng; chỉ cần chọn một bản cố định để không đếm hai lần. Một giao dịch ở chỗ hai bên gặp nhau có thể bị chia, ví dụ p2 có mạch X còn p2r có Y và Z. Giao dịch đó chưa được tính là đủ, và `p2r` sẽ tiếp tục đến khi đo đủ cả 3 mạch của nó.
+
+## 4. Làm tay, khi bộ chạy nền không còn (máy khởi động lại) hoặc cần thêm tài khoản
 
 - **Máy chính** (cùng tài khoản đã chạy `p2r`): xóa file `STOP` rồi chạy lại đúng lệnh, nó tiếp tục từ chỗ dừng:
   ```powershell
@@ -213,7 +227,7 @@ Màn hình in sẵn bảng trung bình theo seed. Trong paper, báo trung bình 
 
 ### 8.2. Mức B: học trên chip, chấm 500 giao dịch test đo trên chip
 
-**Cần:** train đã chốt (mục 4–5), và đủ 500/500 giao dịch test trong `chip_status.py`.
+**Cần:** train đã chốt (mục 4–5), và đủ 500/500 giao dịch test trong `chip_status.py`. Bình thường bộ chạy nền (mục 2) tự đo xong test; chỉ làm tay phần đo dưới đây khi bộ chạy nền không còn.
 
 Đo nốt test:
 - **Máy chính:** xóa file `STOP`, chạy lại; watchdog sẽ không tự chạy lại sau khi tắt máy:
