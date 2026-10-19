@@ -192,7 +192,7 @@ Sau khi clone mới, chạy `venv-quafu\Scripts\python scripts\pack_chip_data.py
 
 ## 7. Cập nhật paper và slide
 
-**Paper và slide hiện ghi bản 2.097 giao dịch** (19/10 17:30): phần 1 + bản tạm phần 2 của thành viên (2.005 mạch, thư mục riêng `runs\qi\tuna17-locked-train-w2-p2-tam`) + p2r, đo trước khi mọi chip của Quantum Inspire ngừng. Số đang ghi: train **2.097/2.520** (297/360 gian lận); AP chip **0,753**, lý tưởng **0,723**, hiệu **+0,025 [−0,062; +0,106]**; không hiệu chỉnh đọc 0,752; logistic và SVM-RBF 0,777, RF 0,733; QSVM chip trừ logistic −0,011 [−0,064; +0,030], trừ SVM-RBF −0,011 [−0,064; +0,032], trừ RF +0,008 [−0,062; +0,064]. Nguồn: `runs\eval_chip_trained_interim_p2tam.csv`, `runs\eval_chip_trained_interim_p2tam_raw.csv`.
+**Paper và slide hiện ghi bản 2.097 giao dịch** (19/10 17:23): phần 1 + bản tạm phần 2 của thành viên (2.005 mạch, thư mục riêng `runs\qi\tuna17-locked-train-w2-p2-tam`) + p2r, đo trước khi mọi chip của Quantum Inspire ngừng. Số đang ghi: train **2.097/2.520** (297/360 gian lận); AP chip **0,753**, lý tưởng **0,723**, hiệu **+0,025 [−0,062; +0,106]**; không hiệu chỉnh đọc 0,752; logistic và SVM-RBF 0,777, RF 0,733; QSVM chip trừ logistic −0,011 [−0,064; +0,030], trừ SVM-RBF −0,011 [−0,064; +0,032], trừ RF +0,008 [−0,062; +0,064]. Nguồn: `runs\eval_chip_trained_interim_p2tam.csv`, `runs\eval_chip_trained_interim_p2tam_raw.csv`.
 
 **Nếu chip không hoạt động lại trước hạn nộp:** giữ nguyên, đây là kết quả nộp.
 
