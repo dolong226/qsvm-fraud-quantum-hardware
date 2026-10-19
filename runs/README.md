@@ -27,9 +27,13 @@ Mỗi lần chạy có thư mục riêng:
 | `qi/tuna17-15x2-eq-pilot` | Tuna-17 | 185 | Mã hóa xích đạo, 60 mẫu: ⟨Z⟩ 0,991, ⟨ZZ⟩ 0,987; AUC kernel chip 0,960, lý tưởng 0,950 |
 | `qi/tuna17-locked-valid500` | Tuna-17 | 300 | Khóa v1 (w⁴), 98 dòng valid: AP chip = lý tưởng, hiệu −0,000 [−0,002; 0,000] |
 | `qi/tuna17-locked-train` | Tuna-17 | 140 | Khóa v1, dừng khi đổi sang v2; không dùng |
-| `qi/tuna17-locked-train-w2` | Tuna-17 | đang chạy, 7.663 | Train của khóa hiện tại. `degraded_20261017/`: 1.045 mạch đo lúc chip hỏng, không dùng |
+| `qi/tuna17-locked-train-w2` | Tuna-17 | 4.006 | Train phần 1 của khóa hiện tại: 1.317 giao dịch, đủ. `degraded_20261017/`: 1.045 mạch đo lúc chip hỏng, không dùng |
 | `qi/tuna17-w2-recheck` | Tuna-17 | 28 | Đo lại 8 mẫu sau sự cố: ⟨Z⟩ 0,991, ⟨ZZ⟩ 0,991 |
-| `qi/tuna17-locked-valid500-w2` | Tuna-17 | chờ, 1.500 | 500 dòng valid của khóa hiện tại; tự chạy khi train xong |
+| `qi/tuna17-locked-valid500-w2` | Tuna-17 | 1.521 | 500 dòng valid (57 gian lận) của khóa hiện tại, đủ |
+| `qi/tuna17-locked-train-w2-p2` | Tuna-17 | chưa có | Train phần 2 (1.203 giao dịch), mạch 0–2.640 (`--range 0:2641`), tài khoản của thành viên; chỗ đặt bản cuối. Hướng dẫn cho thành viên trong `README.md` của thư mục |
+| `qi/tuna17-locked-train-w2-p2-tam` | Tuna-17 | 2.005 | Bản tạm của `p2` (thành viên gửi 19/10 khi chip ngừng): 658 giao dịch đủ 3 mạch. Thư mục riêng để không lẫn với bản cuối |
+| `qi/tuna17-locked-train-w2-p2r` | Tuna-17 | 375 | Train phần 2 đo từ cuối lên (`--range 2641:3660 --reverse`), tài khoản thứ nhất: 122 giao dịch; 4 lô chờ chip |
+| `qi/tuna17-locked-test500-w2` | Tuna-17 | 45 | 500 giao dịch test (`samples/test500_v1.csv`: 75 gian lận + 425 hợp lệ có trọng số) cho test mức B: 14/500 giao dịch; chờ chip |
 | `qi/tuna17_health_*.json` | Tuna-17 | 2 | Kiểm tra sức khỏe chip (`scripts/qi_health.py`) |
 | `sqc/dongling30-pilot` | Dongling | 185 | Bị từ chối: cụm qubit đạt ngưỡng trung thực có ít hơn 30 qubit |
 | `sqc/baihua30-pilot` | Baihua | 185 | 30 qubit, 60 mẫu train. Server giữ đúng 30 qubit, 29 CZ, không SWAP. ⟨Z⟩ 0,962, ⟨ZZ⟩ 0,951; AUC kernel chip 0,949, lý tưởng 0,950 |
@@ -58,6 +62,11 @@ Mọi kết quả chấm trên toàn bộ `valid.csv` (56.957 dòng, 57 gian l�
 | Brickwork ZZ (trưởng nhóm) | `lead_brickwork_s0-2.*` | `lead_brickwork.py` |
 | Kinh tế v3 / v2 | `economic_eval_valid_v3_s0-4.*`, `economic_eval_valid_w2.csv` | `economic_eval.py` |
 | Kiểm tra code mô hình học trên số đo chip (697 dòng train): chip 0,738, lý tưởng 0,740 | `eval_chip_trained_codecheck.csv` | `eval_chip_trained.py` |
+| Học và chấm trên chip, bản tạm 1.313 / 1.317 dòng train phần 1, 500 valid: chip 0,765, lý tưởng 0,764–0,765 | `eval_chip_trained_interim_1313.csv`, `eval_chip_trained_interim_1317*.csv` | `eval_chip_trained.py` |
+| **Học và chấm trên chip, 2.097 dòng train** (phần 1 + `p2-tam` + `p2r`), 500 valid: chip 0,753, lý tưởng 0,723, logistic và SVM-RBF 0,777, RF 0,733; có bản bỏ hiệu chỉnh đọc (`_raw`) | `eval_chip_trained_interim_p2tam*.csv` | `eval_chip_trained.py --train-run ...` |
+| Kết quả chính thức học và chấm trên chip (khi đủ train) | `eval_chip_trained.csv` | `eval_chip_trained.py` (bộ chạy nền tự chạy) |
+| Trôi lỗi đọc theo từng cửa sổ hiệu chuẩn | `chip_drift.csv` | `chip_drift.py` |
+| **Test mức A** (toàn bộ `test.csv`, seed 0–9, chấm một lần): AP, tiền, bootstrap ghép cặp | `test/level_a_s0-9.csv`, `test/level_a_money.csv`, `test/level_a_ci.csv` | `eval_test.py` |
 | Thăm dò thiết kế ngày 17/10 (lịch sử) | `design_search.csv`, `kernel_lab*.json`, `compare_seeds*.csv`, `ensembles*.csv`, `learning_*`, `explore_offset.csv`, `sweep_one_layer.csv` | script trong `scripts/` và `archive/scripts-explore/` |
 
 Các file không nằm trong git:

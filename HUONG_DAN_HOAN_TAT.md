@@ -12,6 +12,18 @@ Mọi lệnh dưới đây chạy trong PowerShell, đứng ở thư mục gốc
 - `venv-qi` cho việc **đo trên chip** (Quantum Inspire);
 - `venv-quafu` cho việc **chấm** (chỉ cần CPU, không cần chip hay quota).
 
+## Tình trạng lúc 19/10 18:00 (đọc trước)
+
+- **Chip:** mọi chip phần cứng của Quantum Inspire `OFFLINE` từ khoảng 16:27. Các lô đã gửi nằm chờ trên server; hai bộ chạy nền trên máy chính vẫn chạy và tự tiếp tục khi chip lên lại.
+- **Đã có trên chip:** valid 500/500; train 2.097/2.520 (phần 1: 1.317; bản tạm phần 2 của thành viên trong `runs\qi\tuna17-locked-train-w2-p2-tam`: 658; `p2r`: 122); test 14/500.
+- **Paper và slide đang ghi bản 2.097 giao dịch** (AP chip 0,753, ngang cổ điển) và **test mức A đã chấm** (QSVM 0,782, thứ ba trong bảy). Mức A không chạy lại.
+- **Nếu chip không hoạt động lại trước hạn nộp:** paper và slide hiện tại là bản nộp. Chỉ còn việc của đội (bước 7 bảng dưới) và kiểm tra dữ liệu đã đóng gói (mục 6).
+- **Nếu chip hoạt động lại:**
+  1. Thành viên chạy lại **đúng lệnh cũ** (`--range 0:2641`, không thêm `--submit-for 0`). Lệnh thu các lô đang chờ rồi đo tiếp đến khi tự thoát; gửi `ket-qua-p2.zip`.
+  2. Giải nén vào `...-p2` (mục 3). Từ đó trở đi tự động: dừng `p2r`, chấm chính thức, đo test.
+  3. Sửa paper và slide theo mục 7, chấm test mức B theo mục 8.
+  4. Nếu thành viên **không chạy tiếp được**: chép bản tạm vào chỗ của bản cuối (mục 3, cuối mục). `p2r` sẽ đo nốt phần còn thiếu bằng tài khoản thứ nhất, chậm hơn.
+
 ## Quy trình tóm tắt (làm theo thứ tự)
 
 | # | Việc | Ai làm | Mục |
@@ -23,7 +35,7 @@ Mọi lệnh dưới đây chạy trong PowerShell, đứng ở thư mục gốc
 | 5 | Thay số tạm trong paper và slide (12 chỗ), biên dịch PDF | bạn | 7 |
 | 6 | Đóng gói dữ liệu chip, commit, push | bạn | 6 |
 | 7 | Đội chốt: khai báo AI và vai trò, thời điểm chấm test | cả đội | |
-| 8 | Chấm test mức A; mức B khi `chip_status.py` báo test đủ 500/500 | bạn, khi đội đồng ý | 8 |
+| 8 | Chấm test: mức A **đã xong** (19/10 17:44); mức B khi `chip_status.py` báo test đủ 500/500 | bạn | 8 |
 | 9 | Đưa kết quả test vào paper và slide, commit, push | bạn | 7, 6 |
 
 Nếu chip ngừng (`OFFLINE`, `CALIBRATING`) thì cứ để các lệnh chạy: các lô đã gửi nằm trong hàng đợi trên server và chạy tiếp khi chip lên lại. Nếu máy chính khởi động lại, chạy lại bộ chạy nền (mục 4).
@@ -107,6 +119,15 @@ Get-Content runs\ops.log -Tail 5
 Dòng `evaluation done` nghĩa là đã có kết quả chính thức: đọc `runs\eval_chip_trained.log` theo mục 5.
 
 **Hai lần đo chồng lên nhau không sao.** Nếu một giao dịch có đủ 3 mạch ở cả hai lần chạy, phép chấm lấy bản của lần chạy đứng trước (phần 1 → p2 → p2r). Mỗi bản dùng mạch hiệu chuẩn của chính lần chạy đó, nên bản nào cũng đúng; chỉ cần chọn một bản cố định để không đếm hai lần. Một giao dịch ở chỗ hai bên gặp nhau có thể bị chia, ví dụ p2 có mạch X còn p2r có Y và Z. Giao dịch đó chưa được tính là đủ, và `p2r` sẽ tiếp tục đến khi đo đủ cả 3 mạch của nó.
+
+**Thành viên không chạy tiếp được** (chỉ có bản tạm): chép bản tạm sang chỗ của bản cuối. Bộ chạy nền sẽ thấy file, bỏ giới hạn `--range` của `p2r`, và `p2r` đo nốt mọi giao dịch còn thiếu bằng tài khoản thứ nhất:
+
+```powershell
+Copy-Item runs\qi\tuna17-locked-train-w2-p2-tam\results.jsonl runs\qi\tuna17-locked-train-w2-p2\results.jsonl
+venv-quafu\Scripts\python scripts\chip_status.py
+```
+
+Không làm việc này nếu thành viên vẫn sẽ gửi bản cuối: khi bản cuối về, giải nén đè lên là được (bản cuối chứa toàn bộ bản tạm).
 
 ## 4. Làm tay, khi bộ chạy nền không còn (máy khởi động lại) hoặc cần thêm tài khoản
 
