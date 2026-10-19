@@ -253,6 +253,13 @@
    "each level is scored once; eval_test.py refuses a second run unless a reason is given, which is logged in runs/test/RERUNS.md, and both versions are reported",
    "no model, encoding, grid or selection rule changes after this plan",
    "a code error found after scoring is fixed, logged, and both numbers are reported"
-  ]
+  ],
+  "amendment_chip_outage": {
+   "written": "2026-10-19 17:36 (+07:00), before any test metric is computed",
+   "reason": "Since about 16:27 on 19/10 every Quantum Inspire hardware backend is OFFLINE; train is measured on the chip for 2,097/2,520 rows, the test sample for 14/500.",
+   "level_A": "Run now. It uses no chip measurement (noiseless features only), so its result does not depend on how much of train was measured on the chip and it is not run again for that reason.",
+   "level_B": "Waits for the chip. Run once the test sample is measured (500/500) with every train row measured by then. If train is complete (2,520) at that point, that version is the official level B; if level B was also run on partial train, every version is reported. If the chip does not return before submission, level B is reported as not done, with the measured counts.",
+   "unchanged": "Circuit, encoding, model grid, selection rule (1-SE, time-forward folds), seeds 0-9, metrics and comparisons stay exactly as in level_A / level_B above."
+  }
  }
 }
