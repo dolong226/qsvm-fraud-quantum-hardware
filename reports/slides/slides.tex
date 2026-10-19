@@ -148,6 +148,7 @@ Sau lớp cục bộ, qubit $k$ có vector Bloch $(x_k,y_k,z_k)$. Với chuỗi 
 \item Chọn \hl{chuỗi qubit không cần SWAP}: 15 qubit trên Tuna-17, \hl{30 qubit} trên Baihua (29 CZ, đúng như gửi)
 \item \hl{Không có vòng lặp tối ưu trên chip} (khác VQC, QAOA): mỗi mạch chạy một lần \(\Rightarrow\) chạy được hàng nghìn mạch trên chip miễn phí có hàng đợi
 \item Hiệu chỉnh lỗi đọc theo từng qubit và từng cặp
+\item \hl{Phần lượng tử chạy hết trên chip}, CPU chỉ giải SVM; \hl{3 mạch}/giao dịch (kernel fidelity: 3,2 triệu)
 \end{itemize}
 \column{0.48\textwidth}
 \textbf{Vận hành có kiểm soát}
@@ -168,7 +169,7 @@ Sau lớp cục bộ, qubit $k$ có vector Bloch $(x_k,y_k,z_k)$. Với chuỗi 
 \item 15 qubit, 4.096 shot/mạch, \hl{5.520 mạch} dùng được
 \item $\expv{Z},\expv{ZZ}$ chip so với lý thuyết: \hl{$r\approx0{,}99$}
 \item \hl{Học từ số đo chip} (1.313 giao dịch): AP trên CV \hl{0,8709}, lý tưởng 0,8706
-\item AP từ số đo chip = AP lý tưởng (98 dòng valid)
+\item \hl{Học và chấm hoàn toàn trên chip} (500 valid): AP \hl{0,765}, lý tưởng 0,764 (bản tạm)
 \end{itemize}
 \column{0.5\textwidth}
 \textbf{Baihua} (BAQIS, 156 qubit)
@@ -191,7 +192,7 @@ Baihua & 30 & 0,962 & 0,951 & \hl{0,949} & 0,950 \\
 \scriptsize hệ số tương quan chip–lý thuyết; thí điểm 60 mẫu train trên mỗi chip
 \end{frame}
 
-\begin{frame}{Chip khớp lý thuyết: 1.313 giao dịch, 87 số đo mỗi giao dịch}
+\begin{frame}{Chip khớp lý thuyết: 1.851 giao dịch, 87 số đo mỗi giao dịch}
 \begin{columns}[T]
 \column{0.6\textwidth}
 \centering
@@ -201,8 +202,9 @@ Baihua & 30 & 0,962 & 0,951 & \hl{0,949} & 0,950 \\
 \begin{itemize}
 \item $\expv{Z}$, $\expv{ZZ}$: \hl{$r=0{,}986$} trên toàn bộ lần đo chính
 \item Ổn định suốt lần đo: $\expv{Z}$ giữ $r=0{,}99$ ở cả 6 đoạn thời gian
-\item $\expv{Y}$, $\expv{XX}$ có $r$ thấp vì giá trị đúng gần như không đổi (độ lệch chuẩn 0,045 và 0,013, ngang nhiễu shot), \emph{không} vì chip hỏng: định lý cho biết trước điều này
+\item $\expv{Y}$, $\expv{XX}$: $r$ thấp vì giá trị đúng gần như không đổi (ngang nhiễu shot), \emph{không} vì chip hỏng; định lý báo trước điều này
 \item Học từ chính các số đo này: AP trên CV \hl{0,8709}, bằng lý tưởng 0,8706
+\item Valid (500): $\expv{Z}$ 0,984, $\expv{ZZ}$ 0,972; lỗi đọc trên ngưỡng ghi trước ở cả 39 cửa sổ
 \end{itemize}
 \end{columns}
 \src{Tuna-17, train của khóa hiện tại, đã hiệu chỉnh lỗi đọc; scripts/paper\_figures.py, qubit\_mapping.py}
@@ -217,7 +219,7 @@ Baihua & 30 & 0,962 & 0,951 & \hl{0,949} & 0,950 \\
 Features vào mạch & 4 (nén PCA) & \hl{30} (thông tin chủ yếu ở 15 features mạnh) \\
 Số giao dịch & 150 & \hl{2.520 học, 56.957 chấm} \\
 Phần cứng & chip thật & Tuna-17 (\hl{5.520 mạch}), Baihua \hl{30 qubit} \\
-Lên chip & \warn{PR-AUC tụt 0,73 $\to$ 0,62} & \hl{không tụt} khi học trên chip: CV 0,8709 so với 0,8706 (1.313 giao dịch); 98 dòng valid; Baihua 60 mẫu \\
+Lên chip & \warn{PR-AUC tụt 0,73 $\to$ 0,62} & \hl{không tụt} khi học và chấm trên chip: AP 0,765 so với 0,764 lý tưởng (500 valid, bản tạm); CV 0,8709 so với 0,8706; Baihua 60 mẫu \\
 Kiểm chứng số đo chip & không & định lý dạng đóng, từng số đo \\
 Phân tích kinh tế & không & tiền chặn được, USD/giao dịch, hòa vốn \\
 \bottomrule
@@ -460,12 +462,12 @@ Repo GitHub của đội (mã, dữ liệu chip thô, nhật ký quyết định
 \item \hl{Chạy thật} trên 2 chip lượng tử: \hl{5.520 mạch} 15 qubit (Tuna-17), \hl{30 qubit không SWAP} (Baihua), đủ 30 đặc trưng.
 \item \hl{Kiểm chứng được}: định lý dạng đóng cho biết chip phải đo ra gì; chip khớp ($r=0{,}986$), phát hiện được cả lúc chip hỏng.
 \item \hl{Kỹ thuật phần cứng}: không vòng lặp trên chip, 1.024 shot (chi phí giảm \hl{2,8 lần}, kiểm trên dữ liệu chip), chọn qubit theo chất lượng.
-\item So với công trình gần nhất 2026: 30 features so với 4, \hl{chưa thấy mất chất lượng khi lên chip}.
+\item So với công trình gần nhất 2026: 30 features so với 4, \hl{không mất chất lượng} khi học và chấm hoàn toàn trên chip (AP 0,765 so với 0,764).
 \item \hl{Mạch tốt nhất} trong các feature map có entanglement chạy được trên chip; gần bằng cổ điển tốt nhất (khác biệt không có ý nghĩa thống kê).
 \item Đo được chính xác điều kiện để lượng tử có lợi thế kinh tế; hôm nay chưa đạt, và đội không tuyên bố ưu thế lượng tử.
 \end{itemize}
 \vspace{0.8em}
-\textbf{Tiếp theo}: mô hình học và chấm \emph{hoàn toàn} trên số đo chip (đang đo trên Tuna-17); chấm test một lần.
+\textbf{Tiếp theo}: bản đủ 2.520 giao dịch train (đang đo bằng hai tài khoản của đội); chấm test một lần, theo kế hoạch đã ghi trước.
 \end{frame}
 
 \end{document}

@@ -1,7 +1,8 @@
 """Figures for reports/paper/paper.tex, drawn from the data in runs/ (nothing is typed in by hand).
 
-  fig_chip_vs_ideal.pdf  Tuna-17, locked design, train rows measured so far: chip (readout-corrected)
-                         vs the closed form, one panel per observable type, with r and slope
+  fig_chip_vs_ideal.pdf  Tuna-17, locked design, train rows measured so far (all train runs): chip
+                         (readout-corrected) vs the closed form, one panel per observable type, with r and slope
+  fig_chip_vs_ideal_valid.pdf  the same for the 500 valid rows measured on the chip
   fig_tuna_chain.pdf     Tuna-17 coupling graph from the run's config.json, the 15-qubit chain highlighted
   fig_results.pdf        AP on valid.csv of every model in runs/summary_v3.md
   fig_shots.pdf          phase 1 of economic_plan: CV and valid AP against shots (runs/shot_budget_s0-2.csv),
@@ -21,21 +22,22 @@ import numpy as np
 import pandas as pd
 
 from encoding import ROOT, angles, fit_encoding
-from eval_chip_trained import SPEC, chip_rows
+from eval_chip_trained import SPEC, merged_rows
 from classical_baseline import read_part
 from kernel_lab import SPECS, analytic_one_layer
 from shot_budget import BLOCKS
 
 OUT = ROOT / "reports/paper/figures"
-TRAIN_RUN = ROOT / "runs/qi/tuna17-locked-train-w2"
+TRAIN_RUNS = ["runs/qi/tuna17-locked-train-w2", "runs/qi/tuna17-locked-train-w2-p2", "runs/qi/tuna17-locked-train-w2-p2r"]
+VALID_RUNS = ["runs/qi/tuna17-locked-valid500-w2"]
 plt.rcParams.update({"font.size": 9, "axes.titlesize": 9, "savefig.bbox": "tight", "savefig.dpi": 200})
 
 
-def chip_vs_ideal():
+def chip_vs_ideal(runs=TRAIN_RUNS, part="train", fname="fig_chip_vs_ideal"):
     sp = SPECS[SPEC]
     enc = fit_encoding(ROOT / "data/mlg-ulb/modeling/time_split/train.csv", sp["scale"], sp["order"], sp["n"],
                        sp["layers"], sp["equator"], sp["weight_power"])
-    x, rows, total = chip_rows(TRAIN_RUN, read_part("time_split", "train"), sp["n"], corrected=True)
+    x, rows, planned = merged_rows(runs, read_part("time_split", part), sp["n"], corrected=True)
     ideal = analytic_one_layer(angles(rows, enc), sp)
     fig, axes = plt.subplots(2, 3, figsize=(7.6, 5.6), constrained_layout=True)
     stats = {}
@@ -52,12 +54,12 @@ def chip_vs_ideal():
         ax.set_xlabel("closed form (ideal)")
     for ax in axes[:, 0]:
         ax.set_ylabel("Tuna-17 (readout-corrected)")
-    fig.suptitle(f"Tuna-17, locked design: {len(rows)} train rows x 87 observables (4,096 shots per circuit)", y=1.0)
-    fig.savefig(OUT / "fig_chip_vs_ideal.pdf")
+    fig.suptitle(f"Tuna-17, locked design: {len(rows)} {part} rows x 87 observables (4,096 shots per circuit)", y=1.0)
+    fig.savefig(OUT / f"{fname}.pdf")
     plt.close(fig)
-    (OUT / "fig_chip_vs_ideal.json").write_text(json.dumps({"rows": len(rows), "planned_rows": total,
-                                                           "r_slope": stats}, indent=1), encoding="utf-8")
-    print(f"chip vs ideal: {len(rows)} rows;", {k: tuple(round(v, 3) for v in s) for k, s in stats.items()})
+    (OUT / f"{fname}.json").write_text(json.dumps({"rows": len(rows), "planned_rows": len(planned),
+                                                 "r_slope": stats}, indent=1), encoding="utf-8")
+    print(f"chip vs ideal, {part}: {len(rows)} rows;", {k: tuple(round(v, 3) for v in s) for k, s in stats.items()})
 
 
 def tuna_chain():
@@ -150,6 +152,7 @@ def shots():
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     chip_vs_ideal()
+    chip_vs_ideal(VALID_RUNS, "valid", "fig_chip_vs_ideal_valid")
     tuna_chain()
     results()
     shots()
