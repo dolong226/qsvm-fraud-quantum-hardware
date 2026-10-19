@@ -71,11 +71,14 @@ def qsvm(xt, yt, times, xv, rule, bags, seed=0):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--train-run", type=Path, nargs="+",
-                   default=[Path("runs/qi/tuna17-locked-train-w2"), Path("runs/qi/tuna17-locked-train-w2-p2"),
-                            Path("runs/qi/tuna17-locked-train-w2-p2r")],
+                   default=[Path("runs/qi/tuna17-locked-train-w2"), Path("runs/qi/tuna17-locked-train-w2-redo100"),
+                            Path("runs/qi/tuna17-locked-train-w2-p2"), Path("runs/qi/tuna17-locked-train-w2-p2r")],
                    help="one or more runs of the same circuits (e.g. measured in parallel by two team accounts, p2r "
                         "being part 2 measured from the other end); each run keeps its own readout calibration; a "
-                        "row measured in several runs is taken from the first")
+                        "row measured in several runs is taken from the first (redo100 re-measures the 50 part-2 rows "
+                        "of a calibration window below the drift limit, so it comes before p2)")
+    p.add_argument("--exclude-rows", type=Path,
+                   help="CSV with a record_id column: these train rows are left out (sensitivity runs only)")
     p.add_argument("--valid-run", type=Path, nargs="+",
                    help="chip run(s) of the rows that are scored (several runs: as --train-run)")
     p.add_argument("--part", choices=["valid", "test"], default="valid",
@@ -101,6 +104,11 @@ def main():
     train_full, valid_full = read_part("time_split", "train"), read_part("time_split", args.part)   # with record_id
 
     xt_chip, tr, planned = merged_rows(args.train_run, train_full, n, corrected=not args.raw)
+    if args.exclude_rows:
+        drop = set(pd.read_csv(args.exclude_rows)["record_id"].astype(str))
+        keep = ~tr["record_id"].astype(str).isin(drop).to_numpy()
+        xt_chip, tr = xt_chip[keep], tr[keep].reset_index(drop=True)
+        print(f"--exclude-rows: {int((~keep).sum())} train rows left out")
     yt, times = tr["Class"].to_numpy(), tr["Time"].to_numpy()
     xt_ideal = analytic_one_layer(angles(tr, enc), sp)
     print(f"train rows with all three bases on the chip: {len(tr)} of {len(planned)} ({int(yt.sum())} fraud)")

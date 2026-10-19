@@ -20,6 +20,8 @@ QI = ROOT / "runs/qi"
 GROUPS = {   # part: (runs, file listing every row the part needs)
     "train": (["tuna17-locked-train-w2", "tuna17-locked-train-w2-p2", "tuna17-locked-train-w2-p2r"],
               QI / "tuna17-locked-train-w2/samples_all.csv"),
+    # re-measurement of the 50 part-2 rows of calibration window 100 (below the drift limit); final evaluation waits for it
+    "redo": (["tuna17-locked-train-w2-redo100"], QI / "tuna17-locked-train-w2-redo100/samples.csv"),
     "valid": (["tuna17-locked-valid500-w2"], ROOT / "runs/samples/valid500_v1.csv"),
     "test": (sorted(p.name for p in QI.glob("tuna17-locked-test500-w2*")), ROOT / "runs/samples/test500_v1.csv"),
 }

@@ -15,7 +15,8 @@ import pandas as pd
 from encoding import ROOT
 
 QI = ROOT / "runs/qi"
-RUNS = ["tuna17-locked-train-w2", "tuna17-locked-train-w2-p2", "tuna17-locked-train-w2-p2r",
+RUNS = ["tuna17-locked-train-w2", "tuna17-locked-train-w2-p2", "tuna17-locked-train-w2-p2-tam", "tuna17-locked-train-w2-p2r",
+        "tuna17-locked-train-w2-redo100",
         "tuna17-locked-valid500-w2", "tuna17-locked-test500-w2"]
 LIMIT = 0.8
 

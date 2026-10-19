@@ -28,7 +28,10 @@ from kernel_lab import SPECS, analytic_one_layer
 from shot_budget import BLOCKS
 
 OUT = ROOT / "reports/paper/figures"
-TRAIN_RUNS = ["runs/qi/tuna17-locked-train-w2", "runs/qi/tuna17-locked-train-w2-p2", "runs/qi/tuna17-locked-train-w2-p2r"]
+# p2-tam: partial copy of p2 sent when the chip went offline (19/10); after p2, so the final p2 copy wins where both exist
+TRAIN_RUNS = ["runs/qi/tuna17-locked-train-w2", "runs/qi/tuna17-locked-train-w2-redo100",
+              "runs/qi/tuna17-locked-train-w2-p2", "runs/qi/tuna17-locked-train-w2-p2-tam",
+              "runs/qi/tuna17-locked-train-w2-p2r"]
 VALID_RUNS = ["runs/qi/tuna17-locked-valid500-w2"]
 plt.rcParams.update({"font.size": 9, "axes.titlesize": 9, "savefig.bbox": "tight", "savefig.dpi": 200})
 

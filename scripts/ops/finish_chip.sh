@@ -14,9 +14,20 @@ kill_run() { powershell -NoProfile -c "Get-CimInstance Win32_Process -Filter \"N
 missing() { $PYS scripts/chip_status.py --missing "$1" 2>/dev/null | tail -1 | tr -d '\r'; }
 log() { echo "$(date '+%d/%m %H:%M') [fin] $*" >> "$LOG"; }
 
-log "finisher start (train missing $(missing train))"
-while [ "$(missing train)" != "0" ]; do sleep 300; done
-log "train complete: stop p2r and collect its queued batches"
+RD=runs/qi/tuna17-locked-train-w2-redo100
+
+log "finisher start (train missing $(missing train), redo100 missing $(missing redo))"
+# 19/10 19:31: the 50 part-2 rows of calibration window 100 (qubit 12 P(1|1) 0.795 < 0.8) are re-measured in redo100
+# (locked_design amendment_drift_window_p2_100); keep that run alive, and evaluate only when it is complete too
+while [ "$(missing train)" != "0" ] || [ "$(missing redo)" != "0" ]; do
+  if [ "$(missing redo)" != "0" ] && [ "$(count tuna17-locked-train-w2-redo100)" = 0 ]; then
+    log "redo100 not running (missing $(missing redo) rows): start/restart"
+    PYTHONUNBUFFERED=1 $PYQ scripts/qi_run.py --run tuna17-locked-train-w2-redo100 --bit-order --readout-cal 50 --poll 30 \
+      >> $RD/run.log 2>&1 &
+  fi
+  sleep 300
+done
+log "train and redo100 complete: stop p2r and collect its queued batches"
 touch $RV/STOP
 kill_run tuna17-locked-train-w2-p2r
 sleep 5
